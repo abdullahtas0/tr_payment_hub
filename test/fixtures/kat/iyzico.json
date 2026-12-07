@@ -1,0 +1,54 @@
+{
+  "provider": "iyzico",
+  "note": "Algorithm: hex(HMAC_SHA256(secretKey, params joined with ':')). The 'doc' vector is copied from iyzico's page; 'derived' vectors were computed with an independent Python implementation of the documented callbackURL parameter order.",
+  "vectors": [
+    {
+      "provider": "iyzico",
+      "operation": "response_signature",
+      "input": {
+        "secret_key": "sandbox-qaIiLIxhjMgx3LSKIVvp6j17NunHOFtD",
+        "params": [
+          "22416032",
+          "TRY",
+          "basketId",
+          "conversationId",
+          "10.5",
+          "10.5"
+        ]
+      },
+      "expected": "836c3a6c8db86c81043f2ca74edb13518b54a813f454f8dd762f0dd658610173",
+      "source": "https://docs.iyzico.com/en/advanced/response-signature-validation",
+      "kind": "doc"
+    },
+    {
+      "provider": "iyzico",
+      "operation": "callback_signature",
+      "input": {
+        "secret_key": "sandbox-qaIiLIxhjMgx3LSKIVvp6j17NunHOFtD",
+        "conversationData": "",
+        "conversationId": "",
+        "mdStatus": "1",
+        "paymentId": "22484292",
+        "status": "success"
+      },
+      "expected": "bcef3618321b69bf904395766f7a435539b6b2c1eae2ff0fe82596895f390be8",
+      "source": "https://docs.iyzico.com/en/advanced/response-signature-validation",
+      "kind": "derived"
+    },
+    {
+      "provider": "iyzico",
+      "operation": "callback_signature",
+      "input": {
+        "secret_key": "sandbox-qaIiLIxhjMgx3LSKIVvp6j17NunHOFtD",
+        "conversationData": "",
+        "conversationId": "conv-123",
+        "mdStatus": "0",
+        "paymentId": "22484293",
+        "status": "failure"
+      },
+      "expected": "b835c482c945c10e70de971d4bc58820fcfb2030f17742d5091935fd155f7846",
+      "source": "https://docs.iyzico.com/en/advanced/response-signature-validation",
+      "kind": "derived"
+    }
+  ]
+}

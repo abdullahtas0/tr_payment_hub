@@ -239,9 +239,43 @@ class IyzicoProvider implements PaymentProvider {
     _recordMetric(MetricNames.threeDSCompleteAttempt);
     final stopwatch = Stopwatch()..start();
 
+    // Fail closed: the callback must carry a valid signature and a
+    // successful mdStatus before the 3DS auth call is made.
+    // https://docs.iyzico.com/en/advanced/response-signature-validation
+    String field(String key) => callbackData?[key]?.toString() ?? '';
+    final signatureValid = callbackData != null &&
+        _auth.verifyCallbackSignature(
+          conversationData: field('conversationData'),
+          conversationId: field('conversationId'),
+          mdStatus: field('mdStatus'),
+          paymentId: field('paymentId'),
+          status: field('status'),
+          receivedSignature: field('signature'),
+        );
+    if (!signatureValid) {
+      _recordMetric(
+        MetricNames.threeDSCompleteFailed,
+        tags: {'error_code': 'invalid_hash'},
+      );
+      throw const PaymentException(
+        code: 'invalid_hash',
+        message: '3DS callback signature verification failed',
+        provider: ProviderType.iyzico,
+      );
+    }
+    if (field('mdStatus') != '1' || field('status') != 'success') {
+      _recordMetric(
+        MetricNames.threeDSCompleteFailed,
+        tags: {'error_code': 'threeds_failed'},
+      );
+      throw PaymentException.threeDSFailed(
+        providerCode: 'mdStatus=${field('mdStatus')}',
+        provider: ProviderType.iyzico,
+      );
+    }
+
     try {
-      // callbackData'dan paymentId al
-      final paymentId = callbackData?['paymentId'] ?? transactionId;
+      final paymentId = field('paymentId');
 
       final body = {
         'locale': 'tr',
@@ -250,9 +284,8 @@ class IyzicoProvider implements PaymentProvider {
       };
 
       // Eğer callback'ten gelen data varsa, onu kullan
-      if (callbackData != null &&
-          callbackData.containsKey('conversationData')) {
-        body['conversationData'] = callbackData['conversationData'];
+      if (field('conversationData').isNotEmpty) {
+        body['conversationData'] = field('conversationData');
       }
 
       final response = await _post(IyzicoEndpoints.complete3DS, body);
