@@ -113,6 +113,11 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   `dart pub global activate tr_payment_hub`) with the `init`, `mock`,
   `verify`, `doctor` and `version` commands. Exit codes: 0 success,
   1 a check failed, 64 usage error; colors honour `NO_COLOR`.
+- `trph init [--provider iyzico|paytr] [--dir my_shop] [--force]`:
+  creates a shop backend (`server/`, shelf + `TrPaymentServer`), a
+  Flutter app (`app/`, `TrCheckout`), a server-only `.env.example` and a
+  README. The code is generated from the tested reference examples. A
+  non-empty directory is not touched without `--force`.
 - `trph mock`: local iyzico / PayTR emulator (Checkout Form initialize /
   retrieve, payment detail, refund, cancel; PayTR iFrame token, status
   query, refund) with real request authentication and response signatures,
