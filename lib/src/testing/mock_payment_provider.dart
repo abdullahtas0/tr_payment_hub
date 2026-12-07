@@ -309,7 +309,7 @@ class MockPaymentProvider implements PaymentProvider {
     _getPaymentStatusCallCount++;
     await Future<void>.delayed(_getDelay('getPaymentStatus'));
 
-    return shouldSucceed ? PaymentStatus.success : PaymentStatus.failed;
+    return shouldSucceed ? PaymentStatus.succeeded : PaymentStatus.failed;
   }
 
   // ============================================

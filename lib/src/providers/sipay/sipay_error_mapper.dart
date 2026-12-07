@@ -130,25 +130,25 @@ class SipayErrorMapper {
 
   /// Payment status parse et
   static PaymentStatus parsePaymentStatus(String? status) {
-    if (status == null) return PaymentStatus.pending;
+    if (status == null) return PaymentStatus.processing;
     switch (status.toLowerCase()) {
       case 'success':
       case 'completed':
       case 'approved':
-        return PaymentStatus.success;
+        return PaymentStatus.succeeded;
       case 'failed':
       case 'declined':
       case 'rejected':
         return PaymentStatus.failed;
       case 'pending':
       case 'waiting':
-        return PaymentStatus.pending;
+        return PaymentStatus.processing;
       case 'refunded':
         return PaymentStatus.refunded;
       case 'partial_refunded':
         return PaymentStatus.partiallyRefunded;
       default:
-        return PaymentStatus.pending;
+        return PaymentStatus.processing;
     }
   }
 }

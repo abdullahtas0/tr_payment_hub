@@ -343,19 +343,19 @@ class ParamMapper {
         case 'BASARILI':
         case 'SUCCESS':
         case '1':
-          return PaymentStatus.success;
+          return PaymentStatus.succeeded;
         case 'BASARISIZ':
         case 'FAILED':
         case '0':
           return PaymentStatus.failed;
         case 'BEKLEMEDE':
         case 'PENDING':
-          return PaymentStatus.pending;
+          return PaymentStatus.processing;
         case 'IADE':
         case 'REFUNDED':
           return PaymentStatus.refunded;
         default:
-          return PaymentStatus.pending;
+          return PaymentStatus.processing;
       }
     } catch (_) {
       return PaymentStatus.failed;

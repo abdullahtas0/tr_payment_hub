@@ -57,22 +57,54 @@ enum CardAssociation {
   troy,
 }
 
-/// Ödeme durumu
+/// Lifecycle state of a payment.
+///
+/// Allowed transitions are defined in `payment_state.dart`
+/// (`PaymentStatusTransitions.canTransitionTo`).
 enum PaymentStatus {
-  /// Payment started but not yet final.
-  pending,
+  /// The payment was created locally but nothing was sent yet.
+  created,
 
-  /// Payment completed successfully.
-  success,
+  /// The customer has to act (3D Secure or a hosted payment page).
+  requiresAction,
 
-  /// Payment failed.
+  /// The provider is processing the payment; the outcome is not final.
+  processing,
+
+  /// The payment completed successfully.
+  succeeded,
+
+  /// The payment failed or was declined.
   failed,
 
-  /// Payment fully refunded.
+  /// The outcome is not known (for example the request timed out after it
+  /// may have reached the provider). Query the status before retrying.
+  unknown,
+
+  /// The payment was fully refunded.
   refunded,
 
-  /// Payment partially refunded.
+  /// The payment was partially refunded.
   partiallyRefunded,
+
+  /// The payment was canceled (voided) before settlement.
+  canceled;
+
+  /// Old name of [processing].
+  @Deprecated('Use PaymentStatus.processing')
+  static const pending = processing;
+
+  /// Old name of [succeeded].
+  @Deprecated('Use PaymentStatus.succeeded')
+  static const success = succeeded;
+
+  /// Parses a status name, also accepting the 3.x names `pending` and
+  /// `success`. Unknown values map to [unknown].
+  static PaymentStatus fromName(String? name) => switch (name) {
+    'pending' => processing,
+    'success' => succeeded,
+    _ => values.firstWhere((s) => s.name == name, orElse: () => unknown),
+  };
 }
 
 /// 3DS durumu

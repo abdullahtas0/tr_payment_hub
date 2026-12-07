@@ -15,6 +15,7 @@ import '../../core/models/saved_card.dart';
 import '../../core/models/three_ds_result.dart';
 import '../../core/network/circuit_breaker.dart';
 import '../../core/network/http_network_client.dart';
+import '../../core/network/idempotency.dart';
 import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
@@ -357,7 +358,7 @@ class IyzicoProvider implements PaymentProvider {
   Future<InstallmentInfo> getInstallments({
     required String binNumber,
     required double amount,
-  }) async {
+  }) => RequestSafety.retryable(() async {
     _checkInitialized();
 
     // BIN numarası 6 veya 8 hane olmalı
@@ -394,45 +395,46 @@ class IyzicoProvider implements PaymentProvider {
     }
 
     return installmentInfo;
-  }
+  });
 
   @override
-  Future<PaymentStatus> getPaymentStatus(String transactionId) async {
-    _checkInitialized();
+  Future<PaymentStatus> getPaymentStatus(String transactionId) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
 
-    final body = {
-      'locale': 'tr',
-      'conversationId': _generateConversationId(),
-      'paymentId': transactionId,
-    };
+        final body = {
+          'locale': 'tr',
+          'conversationId': _generateConversationId(),
+          'paymentId': transactionId,
+        };
 
-    final response = await _post(IyzicoEndpoints.paymentDetail, body);
+        final response = await _post(IyzicoEndpoints.paymentDetail, body);
 
-    if (response['status'] != 'success') {
-      return PaymentStatus.failed;
-    }
-
-    // paymentStatus değerini kontrol et
-    final paymentStatus = response['paymentStatus'];
-    switch (paymentStatus) {
-      case 'SUCCESS':
-        return PaymentStatus.success;
-      case 'FAILURE':
-        return PaymentStatus.failed;
-      case 'INIT_THREEDS':
-      case 'CALLBACK_THREEDS':
-        return PaymentStatus.pending;
-      default:
-        // fraudStatus kontrolü
-        final fraudStatus = response['fraudStatus'];
-        if (fraudStatus == 1) {
-          return PaymentStatus.success;
-        } else if (fraudStatus == -1) {
+        if (response['status'] != 'success') {
           return PaymentStatus.failed;
         }
-        return PaymentStatus.pending;
-    }
-  }
+
+        // paymentStatus değerini kontrol et
+        final paymentStatus = response['paymentStatus'];
+        switch (paymentStatus) {
+          case 'SUCCESS':
+            return PaymentStatus.succeeded;
+          case 'FAILURE':
+            return PaymentStatus.failed;
+          case 'INIT_THREEDS':
+          case 'CALLBACK_THREEDS':
+            return PaymentStatus.processing;
+          default:
+            // fraudStatus kontrolü
+            final fraudStatus = response['fraudStatus'];
+            if (fraudStatus == 1) {
+              return PaymentStatus.succeeded;
+            } else if (fraudStatus == -1) {
+              return PaymentStatus.failed;
+            }
+            return PaymentStatus.processing;
+        }
+      });
 
   // ============================================
   // SAVED CARD / TOKENIZATION METHODS
@@ -474,40 +476,42 @@ class IyzicoProvider implements PaymentProvider {
   }
 
   @override
-  Future<List<SavedCard>> getSavedCards(String cardUserKey) async {
-    _checkInitialized();
+  Future<List<SavedCard>> getSavedCards(String cardUserKey) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
 
-    final conversationId = _generateConversationId();
-    final body = {
-      'locale': 'tr',
-      'conversationId': conversationId,
-      'cardUserKey': cardUserKey,
-    };
+        final conversationId = _generateConversationId();
+        final body = {
+          'locale': 'tr',
+          'conversationId': conversationId,
+          'cardUserKey': cardUserKey,
+        };
 
-    final response = await _post(IyzicoEndpoints.cardList, body);
+        final response = await _post(IyzicoEndpoints.cardList, body);
 
-    if (response['status'] != 'success') {
-      final errorCode = response['errorCode']?.toString() ?? 'unknown';
-      final errorMessage =
-          response['errorMessage']?.toString() ?? 'Failed to retrieve cards';
-      throw IyzicoErrorMapper.mapError(
-        errorCode: errorCode,
-        errorMessage: errorMessage,
-      );
-    }
+        if (response['status'] != 'success') {
+          final errorCode = response['errorCode']?.toString() ?? 'unknown';
+          final errorMessage =
+              response['errorMessage']?.toString() ??
+              'Failed to retrieve cards';
+          throw IyzicoErrorMapper.mapError(
+            errorCode: errorCode,
+            errorMessage: errorMessage,
+          );
+        }
 
-    final cardDetails = response['cardDetails'] as List<dynamic>?;
-    if (cardDetails == null) return [];
+        final cardDetails = response['cardDetails'] as List<dynamic>?;
+        if (cardDetails == null) return [];
 
-    return cardDetails
-        .map(
-          (card) => IyzicoMapper.fromSavedCardResponse(
-            card as Map<String, dynamic>,
-            cardUserKey,
-          ),
-        )
-        .toList();
-  }
+        return cardDetails
+            .map(
+              (card) => IyzicoMapper.fromSavedCardResponse(
+                card as Map<String, dynamic>,
+                cardUserKey,
+              ),
+            )
+            .toList();
+      });
 
   @override
   Future<bool> deleteSavedCard({

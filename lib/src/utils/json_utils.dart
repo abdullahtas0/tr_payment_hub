@@ -248,7 +248,7 @@ class JsonUtils {
   ///   json,
   ///   'status',
   ///   PaymentStatus.values,
-  ///   PaymentStatus.pending,
+  ///   PaymentStatus.processing,
   /// );
   /// ```
   static T getEnum<T extends Enum>(

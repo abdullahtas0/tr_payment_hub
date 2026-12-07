@@ -205,7 +205,7 @@ void main() {
 
       final status = await provider.getPaymentStatus('TXN_123');
 
-      expect(status, PaymentStatus.success);
+      expect(status, PaymentStatus.succeeded);
     });
 
     test('should get saved cards', () async {

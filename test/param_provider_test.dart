@@ -226,9 +226,15 @@ void main() {
 <Response><Islem_Durum>BEKLEMEDE</Islem_Durum></Response>
 ''';
 
-      expect(ParamMapper.fromStatusResponse(successXml), PaymentStatus.success);
+      expect(
+        ParamMapper.fromStatusResponse(successXml),
+        PaymentStatus.succeeded,
+      );
       expect(ParamMapper.fromStatusResponse(failedXml), PaymentStatus.failed);
-      expect(ParamMapper.fromStatusResponse(pendingXml), PaymentStatus.pending);
+      expect(
+        ParamMapper.fromStatusResponse(pendingXml),
+        PaymentStatus.processing,
+      );
     });
   });
 

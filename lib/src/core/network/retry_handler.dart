@@ -101,11 +101,16 @@ class RetryHandler {
   /// [operation] - The async operation to execute
   /// [shouldRetry] - Optional custom retry predicate
   /// [onRetry] - Optional callback called before each retry
+  /// [idempotent] - Set to `false` for payment, 3DS, refund and cancel
+  /// calls: they run exactly once because a timed-out request may already
+  /// have been processed by the provider.
   Future<T> execute<T>(
     Future<T> Function() operation, {
     bool Function(Object error)? shouldRetry,
     RetryCallback? onRetry,
+    bool idempotent = true,
   }) async {
+    if (!idempotent) return operation();
     var attempt = 0;
     var delay = config.initialDelay;
 

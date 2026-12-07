@@ -28,6 +28,15 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   never reported as a decline.
 - Raw HTTP bodies are no longer part of exception messages; a sanitized copy
   is available in `debugBody`.
+- `PaymentStatus` is now a state machine: `created`, `requiresAction`,
+  `processing`, `succeeded`, `failed`, `unknown`, `refunded`,
+  `partiallyRefunded`, `canceled`. `pending`/`success` remain as deprecated
+  aliases of `processing`/`succeeded`; invalid transitions throw
+  `StateError` (`PaymentStatus.transitionTo`).
+- `ResilientNetworkClient` no longer retries payment, 3DS, refund or cancel
+  calls. Only GET requests and read-only queries (status, installments,
+  saved cards) are retried. A timed-out payment surfaces as
+  `PaymentNetworkException` with `paymentStatus == PaymentStatus.unknown`.
 - iyzico code 10057 maps to a restricted-card decline (it was reported as a
   3DS failure) and 10034/10043 to an invalid transaction, as documented at
   https://docs.iyzico.com/en/add-ons/error-codes.
@@ -38,6 +47,8 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
 - `DeclineReason` with ISO 8583 bank-code mapping, iyzico error-code and
   PayTR `failed_reason_code` mapping.
 - `PaymentMessages` with Turkish and English texts for every error type.
+- `idempotencyKey` on `PaymentRequest` and `RefundRequest` (a UUID v4 is
+  generated when omitted), `generateUuidV4()` and `RequestSafety`.
 
 ## [3.2.1] - 2026-12-07
 

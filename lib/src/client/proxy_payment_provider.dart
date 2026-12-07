@@ -233,10 +233,7 @@ class ProxyPaymentProvider implements PaymentProvider {
     });
 
     final statusStr = response['status'] as String?;
-    return PaymentStatus.values.firstWhere(
-      (s) => s.name == statusStr,
-      orElse: () => PaymentStatus.pending,
-    );
+    return PaymentStatus.fromName(statusStr);
   }
 
   // ==================== Saved Card Operations ====================

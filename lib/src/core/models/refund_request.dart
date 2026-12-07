@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../enums.dart';
 import '../exceptions/validation_exception.dart';
+import '../network/idempotency.dart';
 import 'money.dart';
 
 /// Request model for processing refunds.
@@ -46,6 +47,7 @@ class RefundRequest {
     this.ip,
     this.reason,
     this.metadata,
+    this.idempotencyKey,
   });
 
   /// Creates a [RefundRequest] instance from a JSON map.
@@ -63,6 +65,7 @@ class RefundRequest {
     ip: json['ip'] as String?,
     reason: json['reason'] as String?,
     metadata: json['metadata'] as Map<String, dynamic>?,
+    idempotencyKey: json['idempotencyKey'] as String?,
   );
 
   /// The transaction ID of the original payment.
@@ -100,6 +103,19 @@ class RefundRequest {
   ///
   /// Provider-specific data or custom fields for your records.
   final Map<String, dynamic>? metadata;
+
+  static final Expando<String> _generatedKeys = Expando('idempotencyKey');
+
+  /// Idempotency key sent with this request.
+  ///
+  /// When `null`, [effectiveIdempotencyKey] generates a random UUID v4 once
+  /// per request object. Reuse the same key when you repeat a request whose
+  /// outcome is `PaymentStatus.unknown`.
+  final String? idempotencyKey;
+
+  /// [idempotencyKey], or a UUID v4 generated once for this object.
+  String get effectiveIdempotencyKey =>
+      idempotencyKey ?? (_generatedKeys[this] ??= generateUuidV4());
 
   /// IP address regex pattern (IPv4)
   static final _ipRegex = RegExp(
@@ -157,6 +173,7 @@ class RefundRequest {
     if (ip != null) 'ip': ip,
     if (reason != null) 'reason': reason,
     if (metadata != null) 'metadata': metadata,
+    'idempotencyKey': effectiveIdempotencyKey,
   };
 
   /// Creates a copy of this instance with the given fields replaced.
@@ -166,12 +183,14 @@ class RefundRequest {
     String? ip,
     String? reason,
     Map<String, dynamic>? metadata,
+    String? idempotencyKey,
   }) => RefundRequest(
     transactionId: transactionId ?? this.transactionId,
     total: total ?? this.total,
     ip: ip ?? this.ip,
     reason: reason ?? this.reason,
     metadata: metadata ?? this.metadata,
+    idempotencyKey: idempotencyKey ?? this.idempotencyKey,
   );
 
   @override

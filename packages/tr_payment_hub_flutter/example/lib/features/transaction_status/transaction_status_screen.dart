@@ -129,12 +129,12 @@ class _TransactionStatusScreenState extends State<TransactionStatusScreen> {
     String statusText;
 
     switch (status) {
-      case PaymentStatus.success:
+      case PaymentStatus.succeeded:
         statusColor = Colors.green;
         statusIcon = Icons.check_circle;
         statusText = 'Success';
         break;
-      case PaymentStatus.pending:
+      case PaymentStatus.processing:
         statusColor = Colors.orange;
         statusIcon = Icons.hourglass_empty;
         statusText = 'Pending';

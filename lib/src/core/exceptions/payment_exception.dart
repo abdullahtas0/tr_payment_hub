@@ -507,6 +507,12 @@ final class PaymentNetworkException extends PaymentException {
   /// Whether repeating the *same* request is safe at the transport level.
   /// Non-idempotent payment calls are still never retried automatically.
   final bool isRetriable;
+
+  /// The payment outcome after a network failure is always
+  /// [PaymentStatus.unknown]: the request may have reached the provider.
+  /// Query the status (with the same order id / idempotency key) before
+  /// trying again.
+  PaymentStatus get paymentStatus => PaymentStatus.unknown;
 }
 
 /// The issuer or provider declined the payment.

@@ -181,7 +181,7 @@ void main() {
     test('should parse status response', () {
       expect(
         SipayMapper.fromStatusResponse({'order_status': 'success'}),
-        PaymentStatus.success,
+        PaymentStatus.succeeded,
       );
       expect(
         SipayMapper.fromStatusResponse({'order_status': 'failed'}),
@@ -189,7 +189,7 @@ void main() {
       );
       expect(
         SipayMapper.fromStatusResponse({'order_status': 'pending'}),
-        PaymentStatus.pending,
+        PaymentStatus.processing,
       );
     });
 
@@ -334,11 +334,11 @@ void main() {
     test('should parse payment status', () {
       expect(
         SipayErrorMapper.parsePaymentStatus('success'),
-        PaymentStatus.success,
+        PaymentStatus.succeeded,
       );
       expect(
         SipayErrorMapper.parsePaymentStatus('completed'),
-        PaymentStatus.success,
+        PaymentStatus.succeeded,
       );
       expect(
         SipayErrorMapper.parsePaymentStatus('failed'),
@@ -346,7 +346,7 @@ void main() {
       );
       expect(
         SipayErrorMapper.parsePaymentStatus('pending'),
-        PaymentStatus.pending,
+        PaymentStatus.processing,
       );
       expect(
         SipayErrorMapper.parsePaymentStatus('refunded'),

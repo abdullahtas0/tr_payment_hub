@@ -13,6 +13,7 @@ import '../../core/models/saved_card.dart';
 import '../../core/models/three_ds_result.dart';
 import '../../core/network/circuit_breaker.dart';
 import '../../core/network/http_network_client.dart';
+import '../../core/network/idempotency.dart';
 import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
@@ -403,7 +404,7 @@ class ParamProvider implements PaymentProvider {
   Future<InstallmentInfo> getInstallments({
     required String binNumber,
     required double amount,
-  }) async {
+  }) => RequestSafety.retryable(() async {
     _checkInitialized();
 
     if (binNumber.length < 6) {
@@ -445,31 +446,32 @@ class ParamProvider implements PaymentProvider {
       // Hata durumunda varsayılan değerler döndür
       return _generateDefaultInstallmentInfo(binNumber, amount);
     }
-  }
+  });
 
   @override
-  Future<PaymentStatus> getPaymentStatus(String transactionId) async {
-    _checkInitialized();
+  Future<PaymentStatus> getPaymentStatus(String transactionId) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
 
-    final soapRequest = ParamMapper.toStatusRequest(
-      transactionId: transactionId,
-      clientCode: _config.merchantId,
-      clientUsername: _config.apiKey,
-      clientPassword: _config.secretKey,
-      guid: _config.guid,
-    );
+        final soapRequest = ParamMapper.toStatusRequest(
+          transactionId: transactionId,
+          clientCode: _config.merchantId,
+          clientUsername: _config.apiKey,
+          clientPassword: _config.secretKey,
+          guid: _config.guid,
+        );
 
-    try {
-      final response = await _postSoap(
-        ParamEndpoints.soapActionStatus,
-        soapRequest,
-      );
+        try {
+          final response = await _postSoap(
+            ParamEndpoints.soapActionStatus,
+            soapRequest,
+          );
 
-      return ParamMapper.fromStatusResponse(response);
-    } catch (_) {
-      return PaymentStatus.failed;
-    }
-  }
+          return ParamMapper.fromStatusResponse(response);
+        } catch (_) {
+          return PaymentStatus.failed;
+        }
+      });
 
   // ============================================
   // SAVED CARD / TOKENIZATION METHODS
@@ -493,11 +495,12 @@ class ParamProvider implements PaymentProvider {
   }
 
   @override
-  Future<List<SavedCard>> getSavedCards(String cardUserKey) async {
-    throw UnsupportedError(
-      'Param POS does not support card storage/tokenization.',
-    );
-  }
+  Future<List<SavedCard>> getSavedCards(String cardUserKey) =>
+      RequestSafety.retryable(() async {
+        throw UnsupportedError(
+          'Param POS does not support card storage/tokenization.',
+        );
+      });
 
   @override
   Future<bool> deleteSavedCard({

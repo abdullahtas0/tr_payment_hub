@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../enums.dart';
 import '../exceptions/validation_exception.dart';
+import '../network/idempotency.dart';
 import 'basket_item.dart';
 import 'buyer_info.dart';
 import 'card_info.dart';
@@ -148,6 +149,7 @@ class PaymentRequest {
     this.callbackUrl,
     this.use3DS = false,
     this.metadata,
+    this.idempotencyKey,
   });
 
   /// Creates a [PaymentRequest] from a JSON map.
@@ -174,6 +176,7 @@ class PaymentRequest {
     callbackUrl: json['callbackUrl'] as String?,
     use3DS: json['use3DS'] as bool? ?? false,
     metadata: json['metadata'] as Map<String, dynamic>?,
+    idempotencyKey: json['idempotencyKey'] as String?,
   );
 
   /// Converts this instance to a JSON-compatible map.
@@ -195,7 +198,21 @@ class PaymentRequest {
     if (callbackUrl != null) 'callbackUrl': callbackUrl,
     'use3DS': use3DS,
     if (metadata != null) 'metadata': metadata,
+    'idempotencyKey': effectiveIdempotencyKey,
   };
+
+  static final Expando<String> _generatedKeys = Expando('idempotencyKey');
+
+  /// Idempotency key sent with this request.
+  ///
+  /// When `null`, [effectiveIdempotencyKey] generates a random UUID v4 once
+  /// per request object. Reuse the same key when you repeat a request whose
+  /// outcome is `PaymentStatus.unknown`.
+  final String? idempotencyKey;
+
+  /// [idempotencyKey], or a UUID v4 generated once for this object.
+  String get effectiveIdempotencyKey =>
+      idempotencyKey ?? (_generatedKeys[this] ??= generateUuidV4());
 
   /// Unique order identifier in your system.
   ///
@@ -394,6 +411,7 @@ class PaymentRequest {
     String? callbackUrl,
     bool? use3DS,
     Map<String, dynamic>? metadata,
+    String? idempotencyKey,
   }) => PaymentRequest(
     orderId: orderId ?? this.orderId,
     total: total ?? this.total,
@@ -407,6 +425,7 @@ class PaymentRequest {
     callbackUrl: callbackUrl ?? this.callbackUrl,
     use3DS: use3DS ?? this.use3DS,
     metadata: metadata ?? this.metadata,
+    idempotencyKey: idempotencyKey ?? this.idempotencyKey,
   );
 
   @override

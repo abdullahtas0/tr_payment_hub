@@ -16,6 +16,7 @@ import '../../core/models/saved_card.dart';
 import '../../core/models/three_ds_result.dart';
 import '../../core/network/circuit_breaker.dart';
 import '../../core/network/http_network_client.dart';
+import '../../core/network/idempotency.dart';
 import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
@@ -481,7 +482,7 @@ class PayTRProvider implements PaymentProvider {
   Future<InstallmentInfo> getInstallments({
     required String binNumber,
     required double amount,
-  }) async {
+  }) => RequestSafety.retryable(() async {
     _checkInitialized();
 
     final requestId = _generateRequestId();
@@ -510,7 +511,7 @@ class PayTRProvider implements PaymentProvider {
       // Hata durumunda varsayılan değerler döndür
       return _generateDefaultInstallmentInfo(binNumber, amount);
     }
-  }
+  });
 
   /// Varsayılan taksit bilgisi oluştur (API hatası durumunda fallback)
   InstallmentInfo _generateDefaultInstallmentInfo(
@@ -530,21 +531,22 @@ class PayTRProvider implements PaymentProvider {
   );
 
   @override
-  Future<PaymentStatus> getPaymentStatus(String transactionId) async {
-    _checkInitialized();
+  Future<PaymentStatus> getPaymentStatus(String transactionId) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
 
-    final token = _auth.generateStatusToken(merchantOid: transactionId);
+        final token = _auth.generateStatusToken(merchantOid: transactionId);
 
-    final body = PayTRMapper.toStatusRequest(
-      merchantId: _config.merchantId,
-      merchantOid: transactionId,
-      paytrToken: token,
-    );
+        final body = PayTRMapper.toStatusRequest(
+          merchantId: _config.merchantId,
+          merchantOid: transactionId,
+          paytrToken: token,
+        );
 
-    // Errors are not swallowed: an unknown status must never look "failed".
-    final response = await _postForm(PayTREndpoints.statusQuery, body);
-    return PayTRMapper.fromStatusResponse(response);
-  }
+        // Errors are not swallowed: an unknown status must never look "failed".
+        final response = await _postForm(PayTREndpoints.statusQuery, body);
+        return PayTRMapper.fromStatusResponse(response);
+      });
 
   // ============================================
   // SAVED CARD / TOKENIZATION METHODS
@@ -567,12 +569,13 @@ class PayTRProvider implements PaymentProvider {
   }
 
   @override
-  Future<List<SavedCard>> getSavedCards(String cardUserKey) async {
-    throw UnsupportedError(
-      'PayTR Direct API does not support card storage/tokenization. '
-      'Use the hosted checkout (iFrame) integration for card management.',
-    );
-  }
+  Future<List<SavedCard>> getSavedCards(String cardUserKey) =>
+      RequestSafety.retryable(() async {
+        throw UnsupportedError(
+          'PayTR Direct API does not support card storage/tokenization. '
+          'Use the hosted checkout (iFrame) integration for card management.',
+        );
+      });
 
   @override
   Future<bool> deleteSavedCard({

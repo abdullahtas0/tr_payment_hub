@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:tr_payment_hub/src/core/network/circuit_breaker.dart';
+import 'package:tr_payment_hub/src/core/network/idempotency.dart';
 import 'package:tr_payment_hub/src/core/network/network_client.dart';
 import 'package:tr_payment_hub/src/core/network/resilient_network_client.dart';
 import 'package:tr_payment_hub/src/core/network/retry_handler.dart';
@@ -184,10 +185,50 @@ void main() {
         ),
       );
 
-      final response = await resilientClient.post('https://api.test.com');
+      // POST is retried only when the caller marks it as retryable
+      // (read-only queries); see the next test for payment calls.
+      final response = await RequestSafety.retryable(
+        () => resilientClient.post('https://api.test.com'),
+      );
 
       expect(response.isSuccess, isTrue);
       expect(mockClient.callCount, equals(2)); // First failed, second succeeded
+    });
+
+    test('non-idempotent POST that times out is sent exactly once', () async {
+      mockClient.failUntilAttempt = 2;
+
+      final resilientClient = ResilientNetworkClient(
+        client: mockClient,
+        circuitName: 'test',
+        config: const ResilienceConfig(
+          retryConfig: RetryConfig(initialDelay: Duration(milliseconds: 1)),
+          enableCircuitBreaker: false,
+        ),
+      );
+
+      await expectLater(
+        resilientClient.post('https://api.test.com'),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(mockClient.callCount, equals(1));
+    });
+
+    test('GET is retried without marking', () async {
+      mockClient.failUntilAttempt = 2;
+
+      final resilientClient = ResilientNetworkClient(
+        client: mockClient,
+        circuitName: 'test',
+        config: const ResilienceConfig(
+          retryConfig: RetryConfig(initialDelay: Duration(milliseconds: 1)),
+          enableCircuitBreaker: false,
+        ),
+      );
+
+      final response = await resilientClient.get('https://api.test.com');
+      expect(response.isSuccess, isTrue);
+      expect(mockClient.callCount, equals(2));
     });
 
     test('should emit retry events', () async {
@@ -204,7 +245,9 @@ void main() {
         onEvent: events.add,
       );
 
-      await resilientClient.post('https://api.test.com');
+      await RequestSafety.retryable(
+        () => resilientClient.post('https://api.test.com'),
+      );
 
       expect(events.length, equals(1));
       expect(events.first.type, equals(ResilienceEventType.retryAttempt));

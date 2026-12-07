@@ -16,6 +16,7 @@ import '../../core/models/saved_card.dart';
 import '../../core/models/three_ds_result.dart';
 import '../../core/network/circuit_breaker.dart';
 import '../../core/network/http_network_client.dart';
+import '../../core/network/idempotency.dart';
 import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
@@ -349,7 +350,7 @@ class SipayProvider implements PaymentProvider {
     // from a server-side status query; if it fails, an exception is thrown.
     final status = await getPaymentStatus(invoiceId);
 
-    if (status == PaymentStatus.success) {
+    if (status == PaymentStatus.succeeded) {
       final amount = _parseDouble(callbackData['total']?.toString());
       _recordMetric(MetricNames.threeDSCompleteSuccess, value: amount);
       return PaymentResult.success(
@@ -360,7 +361,7 @@ class SipayProvider implements PaymentProvider {
       );
     }
 
-    final errorCode = status == PaymentStatus.pending ? 'pending' : 'failed';
+    final errorCode = status == PaymentStatus.processing ? 'pending' : 'failed';
     _recordMetric(
       MetricNames.threeDSCompleteFailed,
       tags: {'error_code': errorCode},
@@ -429,7 +430,7 @@ class SipayProvider implements PaymentProvider {
   Future<InstallmentInfo> getInstallments({
     required String binNumber,
     required double amount,
-  }) async {
+  }) => RequestSafety.retryable(() async {
     _checkInitialized();
 
     if (binNumber.length < 6) {
@@ -463,21 +464,22 @@ class SipayProvider implements PaymentProvider {
     } catch (_) {
       return _generateDefaultInstallmentInfo(binNumber, amount);
     }
-  }
+  });
 
   @override
-  Future<PaymentStatus> getPaymentStatus(String transactionId) async {
-    _checkInitialized();
+  Future<PaymentStatus> getPaymentStatus(String transactionId) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
 
-    final body = SipayMapper.toStatusRequest(
-      invoiceId: transactionId,
-      merchantKey: _config.merchantKey,
-    );
+        final body = SipayMapper.toStatusRequest(
+          invoiceId: transactionId,
+          merchantKey: _config.merchantKey,
+        );
 
-    // Errors are not swallowed: an unknown status must never look "failed".
-    final response = await _post(SipayEndpoints.status, body);
-    return SipayMapper.fromStatusResponse(response);
-  }
+        // Errors are not swallowed: an unknown status must never look "failed".
+        final response = await _post(SipayEndpoints.status, body);
+        return SipayMapper.fromStatusResponse(response);
+      });
 
   // ============================================
   // SAVED CARD / TOKENIZATION METHODS
@@ -525,21 +527,22 @@ class SipayProvider implements PaymentProvider {
   }
 
   @override
-  Future<List<SavedCard>> getSavedCards(String cardUserKey) async {
-    _checkInitialized();
+  Future<List<SavedCard>> getSavedCards(String cardUserKey) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
 
-    final body = {
-      'card_user_key': cardUserKey,
-      'merchant_key': _config.merchantKey,
-    };
+        final body = {
+          'card_user_key': cardUserKey,
+          'merchant_key': _config.merchantKey,
+        };
 
-    try {
-      final response = await _post(SipayEndpoints.cardList, body);
-      return SipayMapper.fromSavedCardsResponse(response, cardUserKey);
-    } catch (_) {
-      return [];
-    }
-  }
+        try {
+          final response = await _post(SipayEndpoints.cardList, body);
+          return SipayMapper.fromSavedCardsResponse(response, cardUserKey);
+        } catch (_) {
+          return [];
+        }
+      });
 
   @override
   Future<bool> deleteSavedCard({

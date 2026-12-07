@@ -222,12 +222,12 @@ class PayTRMapper {
       switch (paymentStatus) {
         case 'Başarılı':
         case 'success':
-          return PaymentStatus.success;
+          return PaymentStatus.succeeded;
         case 'Başarısız':
         case 'failed':
           return PaymentStatus.failed;
         default:
-          return PaymentStatus.pending;
+          return PaymentStatus.processing;
       }
     }
     return PaymentStatus.failed;

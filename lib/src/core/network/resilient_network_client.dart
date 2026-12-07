@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'circuit_breaker.dart';
+import 'idempotency.dart';
 import 'network_client.dart';
 import 'retry_handler.dart';
 
@@ -218,6 +219,7 @@ class ResilientNetworkClient implements NetworkClient {
     Duration? timeout,
   }) => _executeWithResilience(
     () => _client.get(url, headers: headers, timeout: timeout),
+    idempotent: true,
   );
 
   @override
@@ -228,6 +230,7 @@ class ResilientNetworkClient implements NetworkClient {
     Duration? timeout,
   }) => _executeWithResilience(
     () => _client.post(url, headers: headers, body: body, timeout: timeout),
+    idempotent: RequestSafety.isRetryable,
   );
 
   @override
@@ -238,6 +241,7 @@ class ResilientNetworkClient implements NetworkClient {
     Duration? timeout,
   }) => _executeWithResilience(
     () => _client.put(url, headers: headers, body: body, timeout: timeout),
+    idempotent: RequestSafety.isRetryable,
   );
 
   @override
@@ -247,6 +251,7 @@ class ResilientNetworkClient implements NetworkClient {
     Duration? timeout,
   }) => _executeWithResilience(
     () => _client.delete(url, headers: headers, timeout: timeout),
+    idempotent: RequestSafety.isRetryable,
   );
 
   @override
@@ -262,6 +267,7 @@ class ResilientNetworkClient implements NetworkClient {
       fields: fields,
       timeout: timeout,
     ),
+    idempotent: RequestSafety.isRetryable,
   );
 
   @override
@@ -282,11 +288,17 @@ class ResilientNetworkClient implements NetworkClient {
   }
 
   /// Execute an operation with resilience (retry + circuit breaker).
+  ///
+  /// Only [idempotent] calls are retried: GET requests and calls made inside
+  /// [RequestSafety.retryable]. Payment, 3DS, refund and cancel calls are
+  /// sent exactly once.
   Future<NetworkResponse> _executeWithResilience(
-    Future<NetworkResponse> Function() operation,
-  ) async {
+    Future<NetworkResponse> Function() operation, {
+    required bool idempotent,
+  }) async {
     // If no resilience configured, execute directly
-    if (!_config.enableRetry && !_config.enableCircuitBreaker) {
+    if ((!idempotent || !_config.enableRetry) &&
+        !_config.enableCircuitBreaker) {
       return operation();
     }
 
@@ -298,7 +310,7 @@ class ResilientNetworkClient implements NetworkClient {
       if (_config.enableCircuitBreaker && _circuitBreaker != null) {
         return await _circuitBreaker!.execute(() async {
           // Wrap with retry if enabled
-          if (_config.enableRetry && _retryHandler != null) {
+          if (idempotent && _config.enableRetry && _retryHandler != null) {
             return _retryHandler!.execute(
               operation,
               onRetry: (attempt, error, delay) {
@@ -316,7 +328,7 @@ class ResilientNetworkClient implements NetworkClient {
       }
 
       // Only retry, no circuit breaker
-      if (_config.enableRetry && _retryHandler != null) {
+      if (idempotent && _config.enableRetry && _retryHandler != null) {
         return await _retryHandler!.execute(
           operation,
           onRetry: (attempt, error, delay) {

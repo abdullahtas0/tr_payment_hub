@@ -212,7 +212,7 @@ void main() {
 
       expect(
         PayTRMapper.fromStatusResponse(successResponse),
-        PaymentStatus.success,
+        PaymentStatus.succeeded,
       );
       expect(
         PayTRMapper.fromStatusResponse(failedResponse),
@@ -290,7 +290,7 @@ void main() {
     test('should parse callback status', () {
       expect(
         PayTRErrorMapper.parseCallbackStatus('success'),
-        PaymentStatus.success,
+        PaymentStatus.succeeded,
       );
       expect(
         PayTRErrorMapper.parseCallbackStatus('failed'),
@@ -302,7 +302,7 @@ void main() {
       );
       expect(
         PayTRErrorMapper.parseCallbackStatus('pending'),
-        PaymentStatus.pending,
+        PaymentStatus.processing,
       );
     });
   });

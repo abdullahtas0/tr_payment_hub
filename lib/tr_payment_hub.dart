@@ -152,10 +152,12 @@ export 'src/core/models/three_ds_result.dart';
 // Network utilities
 export 'src/core/network/circuit_breaker.dart';
 export 'src/core/network/http_network_client.dart';
+export 'src/core/network/idempotency.dart';
 export 'src/core/network/network_client.dart';
 export 'src/core/network/resilient_network_client.dart';
 export 'src/core/network/retry_handler.dart';
 export 'src/core/payment_provider.dart';
+export 'src/core/state/payment_state.dart';
 // Utils
 export 'src/core/utils/payment_utils.dart';
 // Providers

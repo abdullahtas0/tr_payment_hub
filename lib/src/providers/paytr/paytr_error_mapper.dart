@@ -102,12 +102,12 @@ class PayTRErrorMapper {
   static PaymentStatus parseCallbackStatus(String status) {
     switch (status.toLowerCase()) {
       case 'success':
-        return PaymentStatus.success;
+        return PaymentStatus.succeeded;
       case 'failed':
       case 'failure':
         return PaymentStatus.failed;
       default:
-        return PaymentStatus.pending;
+        return PaymentStatus.processing;
     }
   }
 }

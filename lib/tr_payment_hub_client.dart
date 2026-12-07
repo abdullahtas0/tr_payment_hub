@@ -75,8 +75,10 @@ export 'src/core/models/saved_card.dart';
 export 'src/core/models/three_ds_result.dart';
 // Network utilities (for custom NetworkClient implementations)
 export 'src/core/network/http_network_client.dart';
+export 'src/core/network/idempotency.dart';
 export 'src/core/network/network_client.dart';
 export 'src/core/payment_provider.dart';
+export 'src/core/state/payment_state.dart';
 // Testing utilities
 export 'src/testing/mock_payment_provider.dart';
 // Factory (only createProxy and createMock exposed via TrPaymentHub)
