@@ -137,21 +137,25 @@ class PayTRAuth {
     required String totalAmount,
     required String receivedHash,
   }) {
-    final hashString = '$merchantOid$merchantSalt$status$totalAmount';
-    final calculatedHash = _generateToken(hashString);
+    if (receivedHash.isEmpty) return false;
+    // Formula (PayTR iFrame API, step 2 - notification URL):
+    // base64(HMAC_SHA256(merchant_oid + merchant_salt + status + total_amount,
+    //                    merchant_key))
+    // Source: https://dev.paytr.com/iframe-api/iframe-api-2-adim
+    // The salt is part of the message here, so it must not be appended again.
+    final calculatedHash =
+        _hmacBase64('$merchantOid$merchantSalt$status$totalAmount');
     // Use constant-time comparison to prevent timing attacks
     return SecurityUtils.constantTimeEquals(calculatedHash, receivedHash);
   }
 
-  /// Token oluşturma (HMAC-SHA256 + Base64)
-  String _generateToken(String hashString) {
-    final dataWithSalt = hashString + merchantSalt;
-    final key = utf8.encode(merchantKey);
-    final data = utf8.encode(dataWithSalt);
-
-    final hmac = Hmac(sha256, key);
-    final digest = hmac.convert(data);
-
-    return base64.encode(digest.bytes);
+  /// HMAC-SHA256 of [message] keyed with the merchant key, Base64 encoded.
+  String _hmacBase64(String message) {
+    final hmac = Hmac(sha256, utf8.encode(merchantKey));
+    return base64.encode(hmac.convert(utf8.encode(message)).bytes);
   }
+
+  /// Token oluşturma (HMAC-SHA256 + Base64)
+  String _generateToken(String hashString) =>
+      _hmacBase64(hashString + merchantSalt);
 }

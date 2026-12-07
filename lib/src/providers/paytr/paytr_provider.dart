@@ -382,25 +382,25 @@ class PayTRProvider implements PaymentProvider {
     final totalAmount = callbackData['total_amount']?.toString() ?? '';
     final receivedHash = callbackData['hash']?.toString() ?? '';
 
-    if (receivedHash.isNotEmpty) {
-      final isValid = _auth.verifyCallbackHash(
-        merchantOid: merchantOid,
-        status: status,
-        totalAmount: totalAmount,
-        receivedHash: receivedHash,
-      );
+    // Fail closed: a missing or empty hash is treated as invalid.
+    final isValid = receivedHash.isNotEmpty &&
+        _auth.verifyCallbackHash(
+          merchantOid: merchantOid,
+          status: status,
+          totalAmount: totalAmount,
+          receivedHash: receivedHash,
+        );
 
-      if (!isValid) {
-        _recordMetric(
-          MetricNames.threeDSCompleteFailed,
-          tags: {'error_code': 'invalid_hash'},
-        );
-        throw const PaymentException(
-          code: 'invalid_hash',
-          message: 'Callback hash doğrulaması başarısız',
-          provider: ProviderType.paytr,
-        );
-      }
+    if (!isValid) {
+      _recordMetric(
+        MetricNames.threeDSCompleteFailed,
+        tags: {'error_code': 'invalid_hash'},
+      );
+      throw const PaymentException(
+        code: 'invalid_hash',
+        message: 'Callback hash doğrulaması başarısız',
+        provider: ProviderType.paytr,
+      );
     }
 
     // Pending payment'ı temizle

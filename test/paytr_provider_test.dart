@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:test/test.dart';
 import 'package:tr_payment_hub/src/providers/paytr/paytr_auth.dart';
 import 'package:tr_payment_hub/src/providers/paytr/paytr_error_mapper.dart';
@@ -374,6 +377,108 @@ void main() {
 
       expect(installments.options.length, greaterThan(0));
       expect(installments.force3DS, true); // PayTR genellikle 3DS zorunlu
+    });
+  });
+
+  group('PayTR callback hash (KAT)', () {
+    final kat = jsonDecode(
+      File('test/fixtures/kat/paytr.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final vectors = (kat['vectors'] as List)
+        .cast<Map<String, dynamic>>()
+        .where((v) => v['operation'] == 'callback_hash');
+
+    for (final v in vectors) {
+      final input = (v['input'] as Map).cast<String, String>();
+      test('accepts documented formula for ${input['merchant_oid']}', () {
+        final auth = PayTRAuth(
+          merchantId: input['merchant_id']!,
+          merchantKey: input['merchant_key']!,
+          merchantSalt: input['merchant_salt']!,
+        );
+        expect(
+          auth.verifyCallbackHash(
+            merchantOid: input['merchant_oid']!,
+            status: input['status']!,
+            totalAmount: input['total_amount']!,
+            receivedHash: v['expected'] as String,
+          ),
+          isTrue,
+        );
+      });
+    }
+  });
+
+  group('PayTR complete3DSPayment callback verification', () {
+    late PayTRProvider provider;
+    final vector = ((jsonDecode(
+      File('test/fixtures/kat/paytr.json').readAsStringSync(),
+    ) as Map<String, dynamic>)['vectors'] as List)
+        .cast<Map<String, dynamic>>()
+        .first;
+    final input = (vector['input'] as Map).cast<String, String>();
+
+    setUp(() async {
+      provider = PayTRProvider();
+      await provider.initialize(
+        PayTRConfig(
+          merchantId: input['merchant_id']!,
+          apiKey: input['merchant_key']!,
+          secretKey: input['merchant_salt']!,
+          successUrl: 'https://example.com/success',
+          failUrl: 'https://example.com/fail',
+          callbackUrl: 'https://example.com/callback',
+        ),
+      );
+    });
+
+    tearDown(() => provider.dispose());
+
+    Map<String, dynamic> callback() => {
+          'merchant_oid': input['merchant_oid'],
+          'status': input['status'],
+          'total_amount': input['total_amount'],
+          'hash': vector['expected'],
+          'payment_type': 'card',
+          'currency': 'TL',
+        };
+
+    test('accepts a correctly signed callback', () async {
+      final result = await provider.complete3DSPayment(
+        input['merchant_oid']!,
+        callbackData: callback(),
+      );
+      expect(result.isSuccess, isTrue);
+    });
+
+    test('rejects a callback without hash', () async {
+      final data = callback()..remove('hash');
+      await expectLater(
+        provider.complete3DSPayment(input['merchant_oid']!, callbackData: data),
+        throwsA(
+          isA<PaymentException>().having((e) => e.code, 'code', 'invalid_hash'),
+        ),
+      );
+    });
+
+    test('rejects a callback with an empty hash', () async {
+      final data = callback()..['hash'] = '';
+      await expectLater(
+        provider.complete3DSPayment(input['merchant_oid']!, callbackData: data),
+        throwsA(
+          isA<PaymentException>().having((e) => e.code, 'code', 'invalid_hash'),
+        ),
+      );
+    });
+
+    test('rejects a callback whose amount was altered', () async {
+      final data = callback()..['total_amount'] = '1';
+      await expectLater(
+        provider.complete3DSPayment(input['merchant_oid']!, callbackData: data),
+        throwsA(
+          isA<PaymentException>().having((e) => e.code, 'code', 'invalid_hash'),
+        ),
+      );
     });
   });
 

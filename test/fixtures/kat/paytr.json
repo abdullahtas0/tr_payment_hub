@@ -1,0 +1,36 @@
+{
+  "provider": "paytr",
+  "note": "Expected values computed with an independent Python hmac/hashlib implementation of the documented formula (PayTR publishes no sample values).",
+  "vectors": [
+    {
+      "provider": "paytr",
+      "operation": "callback_hash",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "merchant_oid": "SP123456",
+        "status": "success",
+        "total_amount": "10000"
+      },
+      "expected": "7RPlgijKLQNIVIM29PFRFUk3o8YHETrJaF0wb0tJCHs=",
+      "source": "https://dev.paytr.com/iframe-api/iframe-api-2-adim",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "callback_hash",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "merchant_oid": "ORDER42",
+        "status": "failed",
+        "total_amount": "3456"
+      },
+      "expected": "bumUJSYqNokwTl/3losLZyMY5ZtJsq8t50qDlqysvGg=",
+      "source": "https://dev.paytr.com/iframe-api/iframe-api-2-adim",
+      "kind": "derived"
+    }
+  ]
+}
