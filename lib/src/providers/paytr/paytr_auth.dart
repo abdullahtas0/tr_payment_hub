@@ -127,6 +127,22 @@ class PayTRAuth {
   String generateBinToken({required String binNumber}) =>
       _hmacBase64('$binNumber$merchantId$merchantSalt');
 
+  /// Card Storage API list token: `base64(HMAC_SHA256(utoken +
+  /// merchant_salt, merchant_key))`.
+  ///
+  /// Source: https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-listesi
+  String generateCapiListToken({required String utoken}) =>
+      _hmacBase64('$utoken$merchantSalt');
+
+  /// Card Storage API delete token: `base64(HMAC_SHA256(ctoken + utoken +
+  /// merchant_salt, merchant_key))`.
+  ///
+  /// Source: https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-silme
+  String generateCapiDeleteToken({
+    required String ctoken,
+    required String utoken,
+  }) => _hmacBase64('$ctoken$utoken$merchantSalt');
+
   /// Taksit oranları sorgusu için token oluştur
   String generateInstallmentToken({required String requestId}) {
     final hashString = '$merchantId$requestId';

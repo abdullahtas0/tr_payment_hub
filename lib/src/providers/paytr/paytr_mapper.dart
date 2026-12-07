@@ -1,10 +1,16 @@
 import 'dart:convert';
+
 import '../../core/enums.dart';
 import '../../core/models/basket_item.dart';
+import '../../core/models/hosted_checkout.dart';
 import '../../core/models/installment_info.dart';
+import '../../core/models/money.dart';
 import '../../core/models/payment_request.dart';
 import '../../core/models/payment_result.dart';
+import '../../core/models/saved_card.dart';
 import '../../core/models/three_ds_result.dart';
+import '../../core/payment_interfaces.dart';
+import '../../core/utils/payment_utils.dart';
 
 /// Converts between TR Payment Hub models and PayTR API formats.
 ///
@@ -28,8 +34,14 @@ import '../../core/models/three_ds_result.dart';
 ///
 /// ## PayTR Specifics
 ///
-/// * Amounts are in kuruş (multiply TL by 100)
-/// * Basket items are Base64-encoded JSON
+/// * iFrame API: `payment_amount` in kuruş, `user_basket` is Base64 JSON
+///   with decimal unit prices ("18.00").
+///   https://dev.paytr.com/iframe-api/iframe-api-1-adim
+/// * Direct API: `payment_amount` is a decimal with a dot ("100.99"),
+///   `user_basket` is plain JSON.
+///   https://dev.paytr.com/direkt-api/direkt-api-1-adim
+/// * Callback `total_amount`/`payment_amount` are in kuruş.
+///   https://dev.paytr.com/iframe-api/iframe-api-2-adim
 /// * Currency codes: TL, USD, EUR, GBP
 ///
 /// ## Example
@@ -71,7 +83,9 @@ class PayTRMapper {
     'merchant_id': merchantId,
     'merchant_oid': merchantOid,
     'email': request.buyer.email,
-    'payment_amount': _formatAmount(request.effectivePaidAmount),
+    'payment_amount': PaymentUtils.formatPaytrDecimal(
+      request.effectivePaidTotal,
+    ),
     'payment_type': 'card',
     'installment_count': request.installment.toString(),
     'currency': _mapCurrency(request.currency),
@@ -83,7 +97,7 @@ class PayTRMapper {
     'user_address': request.buyer.address,
     'user_phone': request.buyer.phone,
     'user_ip': request.buyer.ip,
-    'user_basket': _encodeBasket(request.basketItems),
+    'user_basket': directBasket(request.basketItems),
     'cc_owner': request.card.cardHolderName,
     'card_number': request.card.cardNumber,
     'expiry_month': request.card.expireMonth,
@@ -95,48 +109,82 @@ class PayTRMapper {
     'debug_on': testMode ? '1' : '0',
   };
 
-  /// iFrame token isteği için map
+  /// iFrame token request fields for a hosted checkout. [paytrToken] must
+  /// be computed from the same values (see `PayTRAuth.generateIframeToken`).
   static Map<String, String> toIframeTokenRequest({
-    required PaymentRequest request,
+    required CheckoutRequest request,
     required String merchantId,
     required String paytrToken,
     required String merchantOid,
     required String successUrl,
     required String failUrl,
-    required String callbackUrl,
     required bool testMode,
-    int maxInstallment = 12,
   }) => {
     'merchant_id': merchantId,
+    'user_ip': request.buyer.ip,
     'merchant_oid': merchantOid,
     'email': request.buyer.email,
-    'payment_amount': _formatAmount(request.effectivePaidAmount),
-    'currency': _mapCurrency(request.currency),
-    'test_mode': testMode ? '1' : '0',
-    'merchant_ok_url': successUrl,
-    'merchant_fail_url': failUrl,
+    'payment_amount': PaymentUtils.formatPaytrKurus(request.total),
+    'paytr_token': paytrToken,
+    'user_basket': iframeBasket(request.basketItems),
+    'debug_on': testMode ? '1' : '0',
+    'no_installment': request.maxInstallment == 1 ? '1' : '0',
+    'max_installment': request.maxInstallment == 1
+        ? '0'
+        : request.maxInstallment.toString(),
     'user_name': request.buyer.fullName,
     'user_address': request.buyer.address,
     'user_phone': request.buyer.phone,
-    'user_ip': request.buyer.ip,
-    'user_basket': _encodeBasket(request.basketItems),
-    'no_installment': request.installment == 1 ? '1' : '0',
-    'max_installment': maxInstallment.toString(),
-    'paytr_token': paytrToken,
-    'debug_on': testMode ? '1' : '0',
+    'merchant_ok_url': successUrl,
+    'merchant_fail_url': failUrl,
+    'timeout_limit': request.timeout.inMinutes.clamp(1, 1440).toString(),
+    'currency': _mapCurrency(request.currency),
+    'test_mode': testMode ? '1' : '0',
+    'lang': request.locale,
   };
 
+  /// Makes a PayTR `merchant_oid` (alphanumeric, at most 64 characters) from
+  /// [orderId] by dropping other characters. Returns `null` when nothing is
+  /// left.
+  static String? merchantOidFor(String orderId) {
+    final oid = orderId.replaceAll(RegExp('[^A-Za-z0-9]'), '');
+    if (oid.isEmpty) return null;
+    return oid.length > 64 ? oid.substring(0, 64) : oid;
+  }
+
+  /// iFrame `user_basket`: Base64 of a JSON array of
+  /// `[name, unit price as decimal, quantity]`.
+  static String iframeBasket(List<BasketItem> items) =>
+      base64.encode(utf8.encode(directBasket(items)));
+
+  /// Direct API `user_basket`: plain JSON array of
+  /// `[name, unit price as decimal, quantity]`.
+  static String directBasket(List<BasketItem> items) => jsonEncode([
+    for (final item in items)
+      [
+        item.name,
+        PaymentUtils.formatPaytrDecimal(item.unitPrice),
+        item.quantity,
+      ],
+  ]);
+
   /// Refund isteği
+  ///
+  /// [referenceNo] (optional, alphanumeric, at most 64 characters) is
+  /// returned by the status query. https://dev.paytr.com/iade-api
   static Map<String, String> toRefundRequest({
     required String merchantId,
     required String merchantOid,
-    required double amount,
+    required Money amount,
     required String paytrToken,
+    String? referenceNo,
   }) => {
     'merchant_id': merchantId,
     'merchant_oid': merchantOid,
-    'return_amount': formatDecimalAmount(amount),
+    'return_amount': PaymentUtils.formatPaytrDecimal(amount),
     'paytr_token': paytrToken,
+    if (referenceNo != null && referenceNo.isNotEmpty)
+      'reference_no': referenceNo,
   };
 
   /// Status sorgusu
@@ -174,15 +222,20 @@ class PayTRMapper {
   }
 
   /// Callback verilerinden PaymentResult oluştur
+  ///
+  /// `total_amount` and `payment_amount` are in kuruş
+  /// (https://dev.paytr.com/iframe-api/iframe-api-2-adim).
   static PaymentResult fromCallbackData(Map<String, dynamic> data) {
     final status = data['status'] as String?;
     final merchantOid = data['merchant_oid'] as String?;
-    final totalAmount = data['total_amount']?.toString();
 
     if (status == 'success') {
+      final total = callbackMoney(data, 'total_amount');
+      final ordered = callbackMoney(data, 'payment_amount');
       return PaymentResult.success(
         transactionId: merchantOid ?? '',
-        amount: totalAmount != null ? double.tryParse(totalAmount) ?? 0 : 0,
+        amount: (ordered ?? total)?.toDouble() ?? 0,
+        paidAmount: total?.toDouble(),
         rawResponse: data,
       );
     } else {
@@ -195,6 +248,21 @@ class PayTRMapper {
     }
   }
 
+  /// Reads a kuruş amount from a callback field as [Money].
+  static Money? callbackMoney(Map<String, dynamic> data, String field) {
+    final minor = int.tryParse(data[field]?.toString() ?? '');
+    if (minor == null) return null;
+    return Money.minor(minor, currencyFromCode(data['currency']?.toString()));
+  }
+
+  /// Maps a PayTR currency code (`TL`, `USD`, ...) to [Currency].
+  static Currency currencyFromCode(String? code) => switch (code) {
+    'USD' => Currency.usd,
+    'EUR' => Currency.eur,
+    'GBP' => Currency.gbp,
+    _ => Currency.tryLira,
+  };
+
   /// Refund response parse et
   static RefundResult fromRefundResponse(Map<String, dynamic> response) {
     final status = response['status'] as String?;
@@ -202,8 +270,7 @@ class PayTRMapper {
     if (status == 'success') {
       return RefundResult.success(
         refundId: response['merchant_oid']?.toString() ?? '',
-        refundedAmount:
-            double.tryParse(response['return_amount']?.toString() ?? '0') ?? 0,
+        refundedAmount: _decimal(response['return_amount']) ?? 0,
       );
     } else {
       return RefundResult.failure(
@@ -213,25 +280,86 @@ class PayTRMapper {
     }
   }
 
-  /// Status response parse et
-  static PaymentStatus fromStatusResponse(Map<String, dynamic> response) {
-    final status = response['status'] as String?;
-
+  /// Maps a status query response to [PaymentStatus].
+  ///
+  /// The status query only reports successful payments: `status: success`
+  /// means a successful payment exists, `returns` lists its refunds. Error
+  /// `004` ("merchant_oid ile basarili odeme bulunamadi") means no
+  /// successful payment was found, which is either failed or not finished;
+  /// it maps to [PaymentStatus.unknown] (the signed callback is the source
+  /// of truth for failures). Other errors return `null`.
+  /// https://dev.paytr.com/durum-sorgu
+  static PaymentStatus? fromStatusResponse(Map<String, dynamic> response) {
+    final status = response['status']?.toString();
     if (status == 'success') {
-      final paymentStatus = response['payment_status'] as String?;
-      switch (paymentStatus) {
-        case 'Başarılı':
-        case 'success':
-          return PaymentStatus.succeeded;
-        case 'Başarısız':
-        case 'failed':
-          return PaymentStatus.failed;
-        default:
-          return PaymentStatus.processing;
+      final returns = response['returns'];
+      if (returns is! List || returns.isEmpty) return PaymentStatus.succeeded;
+      final paid = _decimal(response['payment_amount']);
+      final returned = returns
+          .whereType<Map<dynamic, dynamic>>()
+          .map((r) => _decimal(r['return_amount']) ?? 0)
+          .fold<double>(0, (a, b) => a + b);
+      if (paid != null && returned >= paid - 0.001) {
+        return PaymentStatus.refunded;
       }
+      return PaymentStatus.partiallyRefunded;
     }
-    return PaymentStatus.failed;
+    if (response['err_no']?.toString() == '004') return PaymentStatus.unknown;
+    return null;
   }
+
+  /// Parses a PayTR decimal (`"10.80"`, `"10,8"`, `10`).
+  static double? _decimal(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value == null) return null;
+    return double.tryParse(value.toString().replaceAll(',', '.'));
+  }
+
+  /// Maps a BIN query response to [BinInfo].
+  /// https://dev.paytr.com/direkt-api/bin-sorgulama-servisi
+  static BinInfo fromBinResponse(String bin, Map<String, dynamic> response) =>
+      BinInfo(
+        binNumber: bin,
+        cardType: response['cardType'] == 'debit'
+            ? CardType.debitCard
+            : CardType.creditCard,
+        cardAssociation: switch (response['schema']?.toString()) {
+          'VISA' => CardAssociation.visa,
+          'MASTERCARD' => CardAssociation.masterCard,
+          'AMEX' => CardAssociation.amex,
+          'TROY' => CardAssociation.troy,
+          _ => null,
+        },
+        cardFamily: response['brand']?.toString(),
+        bankName: response['bank']?.toString(),
+        bankCode: int.tryParse(response['bankCode']?.toString() ?? ''),
+        commercial: response['businessCard'] == 'y',
+        allowsNonThreeDs: switch (response['allow_non3d']?.toString()) {
+          'Y' => true,
+          'N' => false,
+          _ => null,
+        },
+      );
+
+  /// Maps a saved-card list item (`/odeme/capi/list`) to [SavedCard].
+  /// https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-listesi
+  static SavedCard fromCapiCard(Map<String, dynamic> card, String utoken) =>
+      SavedCard(
+        cardToken: card['ctoken'].toString(),
+        cardUserKey: utoken,
+        lastFourDigits: card['last_4']?.toString() ?? '',
+        cardAssociation: switch (card['schema']?.toString()) {
+          'VISA' => CardAssociation.visa,
+          'MASTERCARD' => CardAssociation.masterCard,
+          'AMEX' => CardAssociation.amex,
+          'TROY' => CardAssociation.troy,
+          _ => null,
+        },
+        cardFamily: card['c_brand']?.toString(),
+        bankName: card['c_bank']?.toString(),
+        expiryMonth: card['month']?.toString(),
+        expiryYear: card['year']?.toString(),
+      );
 
   static String _mapCurrency(Currency currency) {
     switch (currency) {
@@ -246,34 +374,15 @@ class PayTRMapper {
     }
   }
 
-  static String _formatAmount(double amount) =>
-      (amount * 100).round().toString();
-
   /// Formats [amount] as a decimal string with a dot and two fraction
   /// digits (e.g. `1.5` -> `"1.50"`), as required by the PayTR refund API.
   ///
-  /// Source: https://dev.paytr.com/en/iade-api
-  static String formatDecimalAmount(double amount) {
-    final minor = (amount * 100).round();
-    final major = minor ~/ 100;
-    final fraction = (minor % 100).toString().padLeft(2, '0');
-    return '$major.$fraction';
-  }
-
-  static String _encodeBasket(List<BasketItem> items) {
-    final basketArray = items
-        .map(
-          (item) => [
-            item.name,
-            (item.price * 100).round().toString(),
-            item.quantity,
-          ],
-        )
-        .toList();
-
-    final jsonString = jsonEncode(basketArray);
-    return base64.encode(utf8.encode(jsonString));
-  }
+  /// Source: https://dev.paytr.com/iade-api
+  @Deprecated('Use PaymentUtils.formatPaytrDecimal(Money).')
+  static String formatDecimalAmount(double amount) =>
+      PaymentUtils.formatPaytrDecimal(
+        Money.fromDouble(amount, Currency.tryLira),
+      );
 
   /// Taksit oranları sorgusu için request body
   static Map<String, String> toInstallmentRequest({
@@ -307,7 +416,9 @@ class PayTRMapper {
     required double amount,
     String? cardFamily,
   }) {
-    final rawRates = response['rates'];
+    // Documented key is `oranlar`; `rates` is accepted for older payloads.
+    // https://dev.paytr.com/direkt-api/taksit-sorgulama
+    final rawRates = response['oranlar'] ?? response['rates'];
     final rates = rawRates is Map ? Map<String, dynamic>.from(rawRates) : null;
     final maxInstallment =
         int.tryParse(response['max_inst_non_bus']?.toString() ?? '12') ?? 12;
@@ -343,7 +454,10 @@ class PayTRMapper {
 
     if (selectedRates.isNotEmpty) {
       for (final entry in selectedRates.entries) {
-        final installmentNumber = int.tryParse(entry.key);
+        // Keys are either "N" or "taksit_N".
+        final installmentNumber = int.tryParse(
+          entry.key.replaceFirst('taksit_', ''),
+        );
         if (installmentNumber == null || installmentNumber < 1) continue;
         if (installmentNumber > maxInstallment) continue;
 

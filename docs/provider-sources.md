@@ -30,6 +30,9 @@ All pages were accessed on 2026-12-07.
 | Direct API token | `base64(HMAC_SHA256(merchant_id + user_ip + merchant_oid + email + payment_amount + payment_type + installment_count + currency + test_mode + non_3d + merchant_salt, merchant_key))`; `payment_amount` decimal (`100.99`), `user_basket` plain JSON | https://dev.paytr.com/direkt-api/direkt-api-1-adim | 1 derived |
 | Status query token | `base64(HMAC_SHA256(merchant_id + merchant_oid + merchant_salt, merchant_key))` | https://dev.paytr.com/durum-sorgu | 1 derived |
 | Refund token | `base64(HMAC_SHA256(merchant_id + merchant_oid + return_amount + merchant_salt, merchant_key))`; `return_amount` decimal (`10.25`) | https://dev.paytr.com/iade-api | 1 derived |
+| Installment rates token | `base64(HMAC_SHA256(merchant_id + request_id + merchant_salt, merchant_key))`; rates under `oranlar` | https://dev.paytr.com/direkt-api/taksit-sorgulama | 1 derived |
+| Card Storage list token | `base64(HMAC_SHA256(utoken + merchant_salt, merchant_key))` | https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-listesi | 1 derived |
+| Card Storage delete token | `base64(HMAC_SHA256(ctoken + utoken + merchant_salt, merchant_key))` | https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-silme | 1 derived |
 | BIN query token | `base64(HMAC_SHA256(bin_number + merchant_id + merchant_salt, merchant_key))` | https://dev.paytr.com/direkt-api/bin-sorgulama-servisi | 1 derived |
 
 ## Sipay (experimental)

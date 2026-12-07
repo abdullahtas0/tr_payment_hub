@@ -67,6 +67,7 @@ export 'src/core/l10n/messages.dart';
 export 'src/core/models/basket_item.dart';
 export 'src/core/models/buyer_info.dart';
 export 'src/core/models/card_info.dart';
+export 'src/core/models/hosted_checkout.dart';
 export 'src/core/models/installment_info.dart';
 export 'src/core/models/money.dart';
 export 'src/core/models/payment_request.dart';

@@ -16,12 +16,12 @@ iyzico and PayTR are stable. Param and Sipay are experimental (imported from
 <!-- capability-matrix:start -->
 | Capability | iyzico | PayTR | Param | Sipay |
 |---|---|---|---|---|
-| `hostedCheckout` | – | – | – | – |
+| `hostedCheckout` | – | yes | – | – |
 | `threeDs` | yes | yes | – | experimental |
 | `nonThreeDs` | yes | activation | experimental | experimental |
 | `installments` | yes | yes | experimental | experimental |
-| `binLookup` | – | – | – | – |
-| `savedCards` | yes | – | – | experimental |
+| `binLookup` | – | yes | – | – |
+| `savedCards` | yes | activation | – | experimental |
 | `refund` | yes | yes | experimental | experimental |
 | `partialRefund` | yes | yes | experimental | experimental |
 | `cancel` | – | – | – | – |

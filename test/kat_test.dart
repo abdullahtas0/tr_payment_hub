@@ -63,6 +63,14 @@ String _paytrCompute(String op, Map<String, dynamic> i) {
       returnAmount: s('return_amount'),
     ),
     'bin_token' => auth.generateBinToken(binNumber: s('bin_number')),
+    'capi_list_token' => auth.generateCapiListToken(utoken: s('utoken')),
+    'capi_delete_token' => auth.generateCapiDeleteToken(
+      ctoken: s('ctoken'),
+      utoken: s('utoken'),
+    ),
+    'installment_token' => auth.generateInstallmentToken(
+      requestId: s('request_id'),
+    ),
     _ => throw UnsupportedError('unknown PayTR operation $op'),
   };
 }

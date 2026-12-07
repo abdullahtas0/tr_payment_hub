@@ -20,6 +20,12 @@ class PayTREndpoints {
   /// Endpoint `refund`: /odeme/iade.
   static const String refund = '/odeme/iade';
 
+  /// Card Storage API list: /odeme/capi/list.
+  static const String capiList = '/odeme/capi/list';
+
+  /// Card Storage API delete: /odeme/capi/delete.
+  static const String capiDelete = '/odeme/capi/delete';
+
   /// Endpoint `statusQuery`: /odeme/durum-sorgu.
   static const String statusQuery = '/odeme/durum-sorgu';
 }

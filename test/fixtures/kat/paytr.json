@@ -113,6 +113,46 @@
       "expected": "y/4CNrbgAZsMPZ0J5sRHQpJXWot3rSSKm0fHI8Xn/EA=",
       "source": "https://dev.paytr.com/direkt-api/bin-sorgulama-servisi",
       "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "capi_list_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "utoken": "u-token-1"
+      },
+      "expected": "eALDI4PnaxVTvAPMpjsA6sFrp+mlecEdmnWJddKmfN0=",
+      "source": "https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-listesi",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "capi_delete_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "utoken": "u-token-1",
+        "ctoken": "c-token-9"
+      },
+      "expected": "6ou3VAW40+MaKdr/EUwYZUMGQQUndaSw92ZIpWoTu5o=",
+      "source": "https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-silme",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "installment_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "request_id": "REQ1700000000"
+      },
+      "expected": "qPTryTdh2vyhzLK6aBr0bMHxHX4dXPK1v2xWeISDu/8=",
+      "source": "https://dev.paytr.com/direkt-api/taksit-sorgulama",
+      "kind": "derived"
     }
   ]
 }

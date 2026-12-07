@@ -105,7 +105,11 @@ void main() {
       expect(mapped['merchant_id'], '123456');
       expect(mapped['merchant_oid'], 'SP123456');
       expect(mapped['email'], 'john@example.com');
-      expect(mapped['payment_amount'], '10000'); // 100.0 * 100
+      // Direct API: decimal amount with a dot, plain JSON basket.
+      // https://dev.paytr.com/direkt-api/direkt-api-1-adim
+      expect(mapped['payment_amount'], '100.00');
+      expect(mapped['user_basket'], '[["Test Product","100.00",1]]');
+      expect(mapped['non_3d'], '1');
       expect(mapped['currency'], 'TL');
       expect(mapped['test_mode'], '1');
       expect(mapped['cc_owner'], 'John Doe');
@@ -115,7 +119,13 @@ void main() {
     });
 
     test('should map iframe token request', () {
-      final request = _createTestRequest();
+      final request = CheckoutRequest(
+        orderId: 'ORDER123',
+        total: const Money.minor(10000, Currency.tryLira),
+        buyer: _createTestRequest().buyer,
+        basketItems: _createTestRequest().basketItems,
+        maxInstallment: 6,
+      );
       final mapped = PayTRMapper.toIframeTokenRequest(
         request: request,
         merchantId: '123456',
@@ -123,14 +133,26 @@ void main() {
         merchantOid: 'SP123456',
         successUrl: 'https://example.com/success',
         failUrl: 'https://example.com/fail',
-        callbackUrl: 'https://example.com/callback',
         testMode: true,
-        maxInstallment: 6,
       );
 
+      // iFrame API: kuruş amount, Base64 JSON basket with decimal prices.
+      // https://dev.paytr.com/iframe-api/iframe-api-1-adim
       expect(mapped['merchant_id'], '123456');
+      expect(mapped['payment_amount'], '10000');
       expect(mapped['max_installment'], '6');
-      expect(mapped['user_basket'], isNotEmpty);
+      expect(mapped['no_installment'], '0');
+      expect(mapped['timeout_limit'], '30');
+      expect(
+        utf8.decode(base64.decode(mapped['user_basket']!)),
+        '[["Test Product","100.00",1]]',
+      );
+    });
+
+    test('merchant_oid keeps only alphanumeric characters', () {
+      expect(PayTRMapper.merchantOidFor('ORDER_123-a'), 'ORDER123a');
+      expect(PayTRMapper.merchantOidFor('___'), isNull);
+      expect(PayTRMapper.merchantOidFor('A' * 80), hasLength(64));
     });
 
     test('should parse successful iframe token response', () {
@@ -165,9 +187,15 @@ void main() {
 
       final result = PayTRMapper.fromCallbackData(data);
 
+      // total_amount is in kuruş:
+      // https://dev.paytr.com/iframe-api/iframe-api-2-adim
       expect(result.isSuccess, true);
       expect(result.transactionId, 'SP123456');
-      expect(result.amount, 10000);
+      expect(result.amount, 100.0);
+      expect(
+        PayTRMapper.callbackMoney(data, 'total_amount'),
+        const Money.minor(10000, Currency.tryLira),
+      );
     });
 
     test('should parse failed callback data', () {
@@ -199,24 +227,54 @@ void main() {
       expect(result.refundedAmount, 5000);
     });
 
+    // https://dev.paytr.com/durum-sorgu: status "success" means a successful
+    // payment exists; refunds are listed in `returns`; error 004 means no
+    // successful payment was found. (3.x read an undocumented
+    // `payment_status` field.)
     test('should parse status response', () {
-      final successResponse = {
-        'status': 'success',
-        'payment_status': 'Başarılı',
-      };
-
-      final failedResponse = {
-        'status': 'success',
-        'payment_status': 'Başarısız',
-      };
-
       expect(
-        PayTRMapper.fromStatusResponse(successResponse),
+        PayTRMapper.fromStatusResponse({
+          'status': 'success',
+          'payment_amount': '10,8',
+        }),
         PaymentStatus.succeeded,
       );
       expect(
-        PayTRMapper.fromStatusResponse(failedResponse),
-        PaymentStatus.failed,
+        PayTRMapper.fromStatusResponse({
+          'status': 'success',
+          'payment_amount': '10.80',
+          'returns': [
+            {'return_amount': '5.40'},
+          ],
+        }),
+        PaymentStatus.partiallyRefunded,
+      );
+      expect(
+        PayTRMapper.fromStatusResponse({
+          'status': 'success',
+          'payment_amount': '10.80',
+          'returns': [
+            {'return_amount': '5.40'},
+            {'return_amount': 5.4},
+          ],
+        }),
+        PaymentStatus.refunded,
+      );
+      expect(
+        PayTRMapper.fromStatusResponse({
+          'status': 'error',
+          'err_no': '004',
+          'err_msg': 'merchant_oid ile basarili odeme bulunamadi',
+        }),
+        PaymentStatus.unknown,
+      );
+      expect(
+        PayTRMapper.fromStatusResponse({
+          'status': 'error',
+          'err_no': '001',
+          'err_msg': 'x',
+        }),
+        isNull,
       );
     });
   });
@@ -368,6 +426,12 @@ void main() {
     });
 
     test('should return installment options', () async {
+      provider = PayTRProvider(
+        networkClient: _RecordingClient(
+          '{"status":"success","request_id":"r","max_inst_non_bus":12,'
+          '"oranlar":{"bonus":{"taksit_2":3.0,"taksit_3":4.5}}}',
+        ),
+      );
       await provider.initialize(config);
 
       final installments = await provider.getInstallments(

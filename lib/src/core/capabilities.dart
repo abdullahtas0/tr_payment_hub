@@ -141,21 +141,30 @@ final class ProviderCapabilities {
 
   /// PayTR adapter.
   static const paytr = ProviderCapabilities(ProviderType.paytr, {
-    Capability.hostedCheckout: CapabilityStatus(Support.unavailable, _notYet),
+    Capability.hostedCheckout: CapabilityStatus(
+      Support.supported,
+      'iFrame API; result from the hash-verified notification.',
+    ),
     Capability.threeDs: CapabilityStatus(
       Support.supported,
       'Result comes from the hash-verified callback.',
     ),
     Capability.nonThreeDs: CapabilityStatus(
       Support.requiresActivation,
-      'PayTR must enable Non-3D for the merchant.',
+      'Direct API (experimental, PCI DSS SAQ D); PayTR must enable Non-3D.',
     ),
     Capability.installments: CapabilityStatus(
       Support.supported,
       'Installment rates endpoint.',
     ),
-    Capability.binLookup: CapabilityStatus(Support.unavailable, _notYet),
-    Capability.savedCards: CapabilityStatus(Support.unavailable, _notYet),
+    Capability.binLookup: CapabilityStatus(
+      Support.supported,
+      'BIN query service.',
+    ),
+    Capability.savedCards: CapabilityStatus(
+      Support.requiresActivation,
+      'Card Storage API (list, delete); PayTR must enable CAPI.',
+    ),
     Capability.refund: CapabilityStatus(Support.supported, 'Refund API.'),
     Capability.partialRefund: CapabilityStatus(
       Support.supported,

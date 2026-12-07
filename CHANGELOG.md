@@ -38,6 +38,16 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   calls. Only GET requests and read-only queries (status, installments,
   saved cards) are retried. A timed-out payment surfaces as
   `PaymentNetworkException` with `paymentStatus == PaymentStatus.unknown`.
+- PayTR: amounts and baskets follow the documented formats. Direct API
+  sends `payment_amount` as a decimal (`100.99`) with a plain JSON basket
+  (3.x sent kuruş and Base64); iFrame baskets use decimal unit prices; the
+  callback `total_amount` is read as kuruş (3.x reported 100x the amount).
+- PayTR `getInstallments` and `getPaymentStatus` throw on errors instead of
+  returning invented defaults; the status query maps documented fields
+  (`returns`, error `004` -> `unknown`) instead of an undocumented
+  `payment_status`. Installment rates are read from `oranlar`.
+- PayTR `createPayment` (Direct API, PCI DSS SAQ D) is `@experimental`;
+  `merchant_oid` is derived from `orderId` (alphanumeric only).
 - iyzico code 10057 maps to a restricted-card decline (it was reported as a
   3DS failure) and 10034/10043 to an invalid transaction, as documented at
   https://docs.iyzico.com/en/add-ons/error-codes.
@@ -55,6 +65,11 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   (`test/kat_test.dart`) with sources in `docs/provider-sources.md`.
 - `IyzicoAuth.calculateWebhookSignatureV3`, `PayTRAuth.generateBinToken`,
   `PayTRAuth.calculateCallbackHash` and `SipayAuth.calculateCallbackHash`.
+- Hosted checkout: `CheckoutRequest`, `HostedCheckoutSession` and
+  `PaymentHostedCheckout`. PayTR implements it with the iFrame API.
+- PayTR BIN lookup (`getBinInfo`) and Card Storage API list/delete
+  (`getSavedCards`, `deleteSavedCard`; needs CAPI activation). Refunds
+  send the idempotency key as `reference_no`.
 - `idempotencyKey` on `PaymentRequest` and `RefundRequest` (a UUID v4 is
   generated when omitted), `generateUuidV4()` and `RequestSafety`.
 

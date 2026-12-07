@@ -1,14 +1,15 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart';
 
 import '../../core/capabilities.dart';
 import '../../core/config.dart';
 import '../../core/enums.dart';
 import '../../core/exceptions/payment_exception.dart';
 import '../../core/metrics/payment_metrics.dart';
-import '../../core/models/basket_item.dart';
 import '../../core/models/buyer_info.dart';
+import '../../core/models/hosted_checkout.dart';
 import '../../core/models/installment_info.dart';
 import '../../core/models/payment_request.dart';
 import '../../core/models/payment_result.dart';
@@ -42,6 +43,14 @@ class _PendingPaymentEntry {
 
 /// PayTR Payment Provider
 ///
+/// Prefer [createHostedCheckout] (PayTR iFrame API): card data never touches
+/// your server. [createPayment] uses the Direct API, where card data passes
+/// through your server (PCI DSS SAQ D); it is experimental.
+///
+/// Sources: https://dev.paytr.com/iframe-api,
+/// https://dev.paytr.com/direkt-api, https://dev.paytr.com/iade-api,
+/// https://dev.paytr.com/durum-sorgu
+///
 /// ## Usage with Default HTTP Client
 ///
 /// ```dart
@@ -73,7 +82,8 @@ class _PendingPaymentEntry {
 /// final mockClient = PaymentMockClient.paytr(shouldSucceed: true);
 /// final provider = PayTRProvider(httpClient: mockClient);
 /// ```
-class PayTRProvider implements PaymentProvider {
+class PayTRProvider
+    implements PaymentProvider, PaymentHostedCheckout, PaymentBinLookup {
   /// Creates a [PayTRProvider] with optional custom [NetworkClient].
   ///
   /// [networkClient] - Custom network client (Dio, etc.)
@@ -168,6 +178,12 @@ class PayTRProvider implements PaymentProvider {
     _initialized = true;
   }
 
+  /// Direct API card payment.
+  ///
+  /// **PCI DSS SAQ D:** the full card number and CVV pass through your
+  /// server. Use [createHostedCheckout] unless you are PCI DSS certified.
+  /// The result is pending until the signed callback arrives.
+  @experimental
   @override
   Future<PaymentResult> createPayment(PaymentRequest request) async {
     _checkInitialized();
@@ -178,29 +194,31 @@ class PayTRProvider implements PaymentProvider {
     // NOT: PayTR genellikle 3DS zorunlu tutar, bu yüzden çoğu durumda
     // init3DSPayment kullanılmalı
 
-    final merchantOid = _generateMerchantOid();
+    final merchantOid =
+        PayTRMapper.merchantOidFor(request.orderId) ?? _generateMerchantOid();
 
-    final token = _auth.generatePaymentToken(
-      userIp: request.buyer.ip,
-      merchantOid: merchantOid,
-      email: request.buyer.email,
-      paymentAmount: _formatAmount(request.effectivePaidAmount),
-      paymentType: 'card',
-      installmentCount: request.installment.toString(),
-      currency: _mapCurrency(request.currency),
-      testMode: _config.isSandbox ? '1' : '0',
-      non3d: '1', // Non-3DS
-    );
-
-    final body = PayTRMapper.toDirectPaymentRequest(
+    // The token is computed from exactly the values that are posted.
+    final unsigned = PayTRMapper.toDirectPaymentRequest(
       request: request,
       merchantId: _config.merchantId,
-      paytrToken: token,
+      paytrToken: '',
       merchantOid: merchantOid,
       successUrl: _config.successUrl,
       failUrl: _config.failUrl,
       testMode: _config.isSandbox,
     );
+    final token = _auth.generatePaymentToken(
+      userIp: unsigned['user_ip']!,
+      merchantOid: merchantOid,
+      email: unsigned['email']!,
+      paymentAmount: unsigned['payment_amount']!,
+      paymentType: unsigned['payment_type']!,
+      installmentCount: unsigned['installment_count']!,
+      currency: unsigned['currency']!,
+      testMode: unsigned['test_mode']!,
+      non3d: unsigned['non_3d']!,
+    );
+    final body = {...unsigned, 'paytr_token': token};
 
     try {
       final response = await _postForm(PayTREndpoints.directPayment, body);
@@ -217,7 +235,7 @@ class PayTRProvider implements PaymentProvider {
         return PaymentResult(
           isSuccess: false,
           transactionId: merchantOid,
-          amount: request.amount,
+          amount: request.effectivePaidTotal.toDouble(),
           errorCode: 'pending',
           errorMessage: 'Payment pending: awaiting the signed PayTR callback',
           rawResponse: response,
@@ -256,110 +274,96 @@ class PayTRProvider implements PaymentProvider {
     }
   }
 
+  /// Creates a PayTR iFrame (hosted) payment page.
+  ///
+  /// The page URL is `https://www.paytr.com/odeme/guvenli/<token>`; the
+  /// result arrives at the notification URL set in the PayTR panel and is
+  /// verified with [complete3DSPayment].
+  /// https://dev.paytr.com/iframe-api/iframe-api-1-adim
+  @override
+  Future<HostedCheckoutSession> createHostedCheckout(
+    CheckoutRequest request,
+  ) async {
+    _checkInitialized();
+    request.validate();
+    final merchantOid =
+        PayTRMapper.merchantOidFor(request.orderId) ?? _generateMerchantOid();
+
+    final unsigned = PayTRMapper.toIframeTokenRequest(
+      request: request,
+      merchantId: _config.merchantId,
+      paytrToken: '',
+      merchantOid: merchantOid,
+      successUrl: _config.successUrl,
+      failUrl: _config.failUrl,
+      testMode: _config.isSandbox,
+    );
+    final token = _auth.generateIframeToken(
+      userIp: unsigned['user_ip']!,
+      merchantOid: merchantOid,
+      email: unsigned['email']!,
+      paymentAmount: unsigned['payment_amount']!,
+      userBasket: unsigned['user_basket']!,
+      noInstallment: unsigned['no_installment']!,
+      maxInstallment: unsigned['max_installment']!,
+      currency: unsigned['currency']!,
+      testMode: unsigned['test_mode']!,
+    );
+
+    final response = await _postForm(PayTREndpoints.iframeToken, {
+      ...unsigned,
+      'paytr_token': token,
+    });
+    final iframeToken = response['token']?.toString();
+    if (response['status'] != 'success' || iframeToken == null) {
+      throw PayTRErrorMapper.mapError(
+        errorCode: response['reason']?.toString() ?? 'token_error',
+        errorMessage: response['reason']?.toString() ?? 'Token alınamadı',
+      );
+    }
+    final minutes = int.parse(unsigned['timeout_limit']!);
+    return HostedCheckoutSession(
+      provider: ProviderType.paytr,
+      url: 'https://www.paytr.com/odeme/guvenli/$iframeToken',
+      token: iframeToken,
+      transactionId: merchantOid,
+      expiresAt: DateTime.now().toUtc().add(Duration(minutes: minutes)),
+    );
+  }
+
+  /// Starts a 3DS payment on the PayTR iFrame page (see
+  /// [createHostedCheckout]); card data in [request] is not used.
   @override
   Future<ThreeDSInitResult> init3DSPayment(PaymentRequest request) async {
     _checkInitialized();
     _recordMetric(MetricNames.threeDSInitAttempt);
     final stopwatch = Stopwatch()..start();
-
-    final merchantOid = _generateMerchantOid();
-    final paymentAmount = _formatAmount(request.effectivePaidAmount);
-    final userBasket = _encodeBasket(request.basketItems);
-    final currency = _mapCurrency(request.currency);
-    final noInstallment = request.installment == 1 ? '1' : '0';
-    const maxInstallment = '12';
-    // test_mode/debug_on follow the configured environment; never hard-coded.
-    // https://dev.paytr.com/en/iframe-api/iframe-api-1-adim
-    final testMode = _config.isSandbox ? '1' : '0';
-
-    // Token için hash string oluştur
-    final token = _auth.generateIframeToken(
-      userIp: request.buyer.ip,
-      merchantOid: merchantOid,
-      email: request.buyer.email,
-      paymentAmount: paymentAmount,
-      userBasket: userBasket,
-      noInstallment: noInstallment,
-      maxInstallment: maxInstallment,
-      currency: currency,
-      testMode: testMode,
-    );
-
-    final body = <String, String>{
-      'merchant_id': _config.merchantId,
-      'user_ip': request.buyer.ip,
-      'merchant_oid': merchantOid,
-      'email': request.buyer.email,
-      'payment_amount': paymentAmount,
-      'paytr_token': token,
-      'user_basket': userBasket,
-      'debug_on': _config.isSandbox ? '1' : '0',
-      'no_installment': noInstallment,
-      'max_installment': maxInstallment,
-      'user_name': request.buyer.fullName,
-      'user_address': request.buyer.address,
-      'user_phone': request.buyer.phone,
-      'merchant_ok_url': _config.successUrl,
-      'merchant_fail_url': _config.failUrl,
-      'timeout_limit': '30',
-      'currency': currency,
-      'test_mode': testMode,
-      'lang': 'tr',
-    };
-
     try {
-      final response = await _postForm(PayTREndpoints.iframeToken, body);
-
-      if (response['status'] == 'success' && response['token'] != null) {
-        _addPendingPayment(merchantOid, request);
-        stopwatch.stop();
-        _recordMetric(
-          MetricNames.threeDSInitSuccess,
-          duration: stopwatch.elapsed,
-        );
-
-        final iframeToken = response['token'] as String;
-        final iframeUrl = 'https://www.paytr.com/odeme/guvenli/$iframeToken';
-
-        return ThreeDSInitResult.pending(
-          redirectUrl: iframeUrl,
-          transactionId: merchantOid,
-        );
-      } else {
-        stopwatch.stop();
-        _recordMetric(
-          MetricNames.threeDSInitFailed,
-          duration: stopwatch.elapsed,
-          tags: {'error_code': 'token_error'},
-        );
-        return ThreeDSInitResult.failed(
-          errorCode: 'token_error',
-          errorMessage: response['reason']?.toString() ?? 'Token alınamadı',
-        );
-      }
-    } catch (e) {
+      final session = await createHostedCheckout(
+        CheckoutRequest.fromPaymentRequest(request),
+      );
+      _addPendingPayment(session.transactionId, request);
       stopwatch.stop();
-      if (e is PaymentNetworkException) rethrow;
-      if (e is PaymentException) {
-        _recordMetric(
-          MetricNames.threeDSInitFailed,
-          duration: stopwatch.elapsed,
-          tags: {'error_code': e.code},
-        );
-        return ThreeDSInitResult.failed(
-          errorCode: e.code,
-          errorMessage: e.message,
-        );
-      }
+      _recordMetric(
+        MetricNames.threeDSInitSuccess,
+        duration: stopwatch.elapsed,
+      );
+      return ThreeDSInitResult.pending(
+        redirectUrl: session.url,
+        transactionId: session.transactionId,
+      );
+    } on PaymentNetworkException {
+      rethrow;
+    } on PaymentException catch (e) {
+      stopwatch.stop();
       _recordMetric(
         MetricNames.threeDSInitFailed,
         duration: stopwatch.elapsed,
-        tags: {'error_code': 'network_error'},
+        tags: {'error_code': e.code},
       );
-      // The outcome is unknown: surface it, never report failure.
-      throw PaymentException.networkError(
-        providerMessage: e.toString(),
-        provider: ProviderType.paytr,
+      return ThreeDSInitResult.failed(
+        errorCode: e.code,
+        errorMessage: e.message,
       );
     }
   }
@@ -438,14 +442,17 @@ class PayTRProvider implements PaymentProvider {
     // https://dev.paytr.com/en/iade-api
     final token = _auth.generateRefundToken(
       merchantOid: request.transactionId,
-      returnAmount: PayTRMapper.formatDecimalAmount(request.amount),
+      returnAmount: PaymentUtils.formatPaytrDecimal(request.total),
     );
 
     final body = PayTRMapper.toRefundRequest(
       merchantId: _config.merchantId,
       merchantOid: request.transactionId,
-      amount: request.amount,
+      amount: request.total,
       paytrToken: token,
+      referenceNo: request.effectiveIdempotencyKey
+          .replaceAll(RegExp('[^A-Za-z0-9]'), '')
+          .padRight(1, '0'),
     );
 
     try {
@@ -455,7 +462,7 @@ class PayTRProvider implements PaymentProvider {
       if (result.isSuccess) {
         _recordMetric(
           MetricNames.refundSuccess,
-          value: request.amount,
+          value: request.total.toDouble(),
           duration: stopwatch.elapsed,
         );
       } else {
@@ -498,41 +505,21 @@ class PayTRProvider implements PaymentProvider {
       paytrToken: token,
     );
 
-    try {
-      final response = await _postForm(PayTREndpoints.installmentRates, body);
-
-      if (response['status'] == 'success') {
-        return PayTRMapper.fromInstallmentResponse(
-          response: response,
-          binNumber: binNumber,
-          amount: amount,
-        );
-      } else {
-        // API hatası durumunda varsayılan değerler döndür
-        return _generateDefaultInstallmentInfo(binNumber, amount);
-      }
-    } catch (e) {
-      // Hata durumunda varsayılan değerler döndür
-      return _generateDefaultInstallmentInfo(binNumber, amount);
+    // Errors are not swallowed: invented default rates must never be shown.
+    final response = await _postForm(PayTREndpoints.installmentRates, body);
+    if (response['status'] != 'success') {
+      throw PayTRErrorMapper.mapError(
+        errorCode: response['err_no']?.toString() ?? 'installment_error',
+        errorMessage:
+            response['err_msg']?.toString() ?? 'Taksit sorgusu başarısız',
+      );
     }
+    return PayTRMapper.fromInstallmentResponse(
+      response: response,
+      binNumber: binNumber,
+      amount: amount,
+    );
   });
-
-  /// Varsayılan taksit bilgisi oluştur (API hatası durumunda fallback)
-  InstallmentInfo _generateDefaultInstallmentInfo(
-    String binNumber,
-    double amount,
-  ) => InstallmentInfo(
-    binNumber: binNumber,
-    price: amount,
-    cardType: CardType.creditCard,
-    cardAssociation: CardAssociation.visa,
-    cardFamily: 'Unknown',
-    bankName: 'Unknown',
-    bankCode: 0,
-    force3DS: true,
-    forceCVC: true,
-    options: _generateDefaultInstallmentOptions(amount),
-  );
 
   @override
   Future<PaymentStatus> getPaymentStatus(String transactionId) =>
@@ -549,7 +536,39 @@ class PayTRProvider implements PaymentProvider {
 
         // Errors are not swallowed: an unknown status must never look "failed".
         final response = await _postForm(PayTREndpoints.statusQuery, body);
-        return PayTRMapper.fromStatusResponse(response);
+        final status = PayTRMapper.fromStatusResponse(response);
+        if (status != null) return status;
+        throw PayTRErrorMapper.mapError(
+          errorCode: response['err_no']?.toString() ?? 'status_error',
+          errorMessage:
+              response['err_msg']?.toString() ?? 'Durum sorgusu başarısız',
+        );
+      });
+
+  /// Looks up card information for the first 6 or 8 digits of a card.
+  /// https://dev.paytr.com/direkt-api/bin-sorgulama-servisi
+  @override
+  Future<BinInfo> getBinInfo(String binNumber) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
+        if (!RegExp(r'^\d{6}(\d{2})?$').hasMatch(binNumber)) {
+          throw const ValidationException(
+            errors: ['binNumber must be 6 or 8 digits'],
+            field: 'binNumber',
+          );
+        }
+        final response = await _postForm(PayTREndpoints.binLookup, {
+          'merchant_id': _config.merchantId,
+          'bin_number': binNumber,
+          'paytr_token': _auth.generateBinToken(binNumber: binNumber),
+        });
+        if (response['status'] != 'success') {
+          throw PayTRErrorMapper.mapError(
+            errorCode: response['status']?.toString() ?? 'bin_error',
+            errorMessage: response['err_msg']?.toString() ?? 'BIN bulunamadı',
+          );
+        }
+        return PayTRMapper.fromBinResponse(binNumber, response);
       });
 
   // ============================================
@@ -572,23 +591,68 @@ class PayTRProvider implements PaymentProvider {
     );
   }
 
+  /// Lists the cards stored for a PayTR user token (`utoken`) with the Card
+  /// Storage API (CAPI). PayTR has to enable CAPI for the merchant.
+  /// https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-listesi
   @override
   Future<List<SavedCard>> getSavedCards(String cardUserKey) =>
       RequestSafety.retryable(() async {
-        throw UnsupportedError(
-          'PayTR Direct API does not support card storage/tokenization. '
-          'Use the hosted checkout (iFrame) integration for card management.',
-        );
+        _checkInitialized();
+        final decoded = await _postRaw(PayTREndpoints.capiList, {
+          'merchant_id': _config.merchantId,
+          'utoken': cardUserKey,
+          'paytr_token': _auth.generateCapiListToken(utoken: cardUserKey),
+        });
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['status'] == 'error') {
+            throw PayTRErrorMapper.mapError(
+              errorCode: 'capi_error',
+              errorMessage: decoded['err_msg']?.toString() ?? 'CAPI error',
+            );
+          }
+          // An empty object means no stored cards.
+          if (decoded.isEmpty) return const <SavedCard>[];
+        }
+        if (decoded is! List) {
+          throw PaymentException(
+            code: 'invalid_response',
+            message: 'PayTR returned an unexpected card list',
+            provider: ProviderType.paytr,
+          );
+        }
+        return [
+          for (final card in decoded.whereType<Map<String, dynamic>>())
+            PayTRMapper.fromCapiCard(card, cardUserKey),
+        ];
       });
 
+  /// Deletes a stored card. [cardUserKey] is the PayTR `utoken`.
+  /// https://dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-silme
   @override
   Future<bool> deleteSavedCard({
     required String cardToken,
     String? cardUserKey,
   }) async {
-    throw UnsupportedError(
-      'PayTR Direct API does not support card storage/tokenization. '
-      'Use the hosted checkout (iFrame) integration for card management.',
+    _checkInitialized();
+    if (cardUserKey == null || cardUserKey.isEmpty) {
+      throw const ValidationException(
+        errors: ['cardUserKey (PayTR utoken) is required'],
+        field: 'cardUserKey',
+      );
+    }
+    final response = await _postForm(PayTREndpoints.capiDelete, {
+      'merchant_id': _config.merchantId,
+      'ctoken': cardToken,
+      'utoken': cardUserKey,
+      'paytr_token': _auth.generateCapiDeleteToken(
+        ctoken: cardToken,
+        utoken: cardUserKey,
+      ),
+    });
+    if (response['status'] == 'success') return true;
+    throw PayTRErrorMapper.mapError(
+      errorCode: 'capi_error',
+      errorMessage: response['err_msg']?.toString() ?? 'Kart silinemedi',
     );
   }
 
@@ -667,33 +731,6 @@ class PayTRProvider implements PaymentProvider {
   String _generateRequestId() =>
       PaymentUtils.generateConversationId(prefix: 'REQ');
 
-  /// Formats amount to cents string using shared utility
-  String _formatAmount(double amount) =>
-      PaymentUtils.amountToCentsString(amount);
-
-  /// PayTR uses 'TL' instead of 'TRY' for Turkish Lira
-  String _mapCurrency(Currency currency) =>
-      PaymentUtils.currencyToProviderCode(currency, useTL: true);
-
-  String _encodeBasket(List<BasketItem> items) {
-    final basketArray = items
-        .map(
-          (item) => [
-            item.name,
-            (item.price * 100).round().toString(),
-            item.quantity,
-          ],
-        )
-        .toList();
-
-    final jsonString = jsonEncode(basketArray);
-    return base64.encode(utf8.encode(jsonString));
-  }
-
-  /// Uses shared PaymentUtils for default installment options
-  List<InstallmentOption> _generateDefaultInstallmentOptions(double amount) =>
-      PaymentUtils.generateDefaultInstallmentOptions(amount);
-
   /// Adds a payment to the pending payments map with TTL and size limits.
   ///
   /// This method prevents memory leaks by:
@@ -741,6 +778,21 @@ class PayTRProvider implements PaymentProvider {
     String endpoint,
     Map<String, String> body,
   ) async {
+    final decoded = await _postRaw(endpoint, body);
+    if (decoded is! Map<String, dynamic> || decoded['status'] == null) {
+      // Never treat an unexpected body (HTML error page, empty body, ...)
+      // as a successful response.
+      throw PaymentException(
+        code: 'invalid_response',
+        message: 'PayTR returned an unexpected (non-JSON) response',
+        provider: ProviderType.paytr,
+      );
+    }
+    return decoded;
+  }
+
+  /// Posts a form and returns the decoded JSON body.
+  Future<Object?> _postRaw(String endpoint, Map<String, String> body) async {
     final url = '${PayTREndpoints.baseUrl}$endpoint';
 
     try {
@@ -750,27 +802,19 @@ class PayTRProvider implements PaymentProvider {
         timeout: const Duration(seconds: 30),
       );
 
-      if (response.isSuccess) {
-        Object? decoded;
-        try {
-          decoded = jsonDecode(response.body);
-        } on FormatException {
-          decoded = null;
-        }
-        if (decoded is! Map<String, dynamic> || decoded['status'] == null) {
-          // Never treat an unexpected body (HTML error page, empty body, ...)
-          // as a successful response.
-          throw PaymentException(
-            code: 'invalid_response',
-            message: 'PayTR returned an unexpected (non-JSON) response',
-            provider: ProviderType.paytr,
-          );
-        }
-        return decoded;
-      } else {
+      if (!response.isSuccess) {
         throw PaymentException.networkError(
           providerMessage: 'HTTP ${response.statusCode}',
           debugBody: LogSanitizer.sanitize(response.body),
+          provider: ProviderType.paytr,
+        );
+      }
+      try {
+        return jsonDecode(response.body);
+      } on FormatException {
+        throw PaymentException(
+          code: 'invalid_response',
+          message: 'PayTR returned an unexpected (non-JSON) response',
           provider: ProviderType.paytr,
         );
       }

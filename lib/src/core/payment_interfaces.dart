@@ -1,6 +1,7 @@
 import 'config.dart';
 import 'enums.dart';
 import 'models/buyer_info.dart';
+import 'models/hosted_checkout.dart';
 import 'models/installment_info.dart';
 import 'models/payment_request.dart';
 import 'models/payment_result.dart';
@@ -195,6 +196,19 @@ abstract class PaymentBinLookup {
   Future<BinInfo> getBinInfo(String binNumber);
 }
 
+/// Interface for providers with a hosted payment page.
+///
+/// ```dart
+/// if (provider is PaymentHostedCheckout) {
+///   final session = await provider.createHostedCheckout(request);
+///   // open session.url
+/// }
+/// ```
+abstract interface class PaymentHostedCheckout {
+  /// Creates a hosted payment page for [request].
+  Future<HostedCheckoutSession> createHostedCheckout(CheckoutRequest request);
+}
+
 /// BIN information returned from BIN lookup.
 class BinInfo {
   /// Creates a new BinInfo instance.
@@ -207,6 +221,7 @@ class BinInfo {
     this.bankCode,
     this.commercial = false,
     this.force3DS = false,
+    this.allowsNonThreeDs,
   });
 
   /// The BIN number queried
@@ -215,8 +230,8 @@ class BinInfo {
   /// Card type (credit, debit, prepaid)
   final CardType cardType;
 
-  /// Card network (Visa, Mastercard, etc.)
-  final CardAssociation cardAssociation;
+  /// Card network (Visa, Mastercard, etc.); `null` when unknown.
+  final CardAssociation? cardAssociation;
 
   /// Card family name (Bonus, Maximum, etc.)
   final String? cardFamily;
@@ -232,6 +247,9 @@ class BinInfo {
 
   /// Whether 3DS is required for this card
   final bool force3DS;
+
+  /// Whether a non-3DS payment is allowed for this card, if reported.
+  final bool? allowsNonThreeDs;
 
   @override
   String toString() =>
