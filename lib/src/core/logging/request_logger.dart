@@ -17,14 +17,12 @@ class RequestLoggerConfig {
 
   /// Minimal configuration that only logs URLs and status codes.
   static const RequestLoggerConfig minimal = RequestLoggerConfig(
-    logHeaders: false,
     logBody: false,
   );
 
   /// Full configuration that logs everything including headers.
   static const RequestLoggerConfig full = RequestLoggerConfig(
     logHeaders: true,
-    logBody: true,
     maxBodyLength: 5000,
   );
 
@@ -117,19 +115,17 @@ class RequestLogEntry {
   }
 
   /// Converts to a map representation for logging.
-  Map<String, dynamic> toMap() {
-    return {
-      'method': method,
-      'url': url,
-      'timestamp': timestamp.toIso8601String(),
-      if (headers != null) 'headers': headers,
-      if (body != null) 'body': body,
-      if (response != null) 'response': response,
-      if (statusCode != null) 'statusCode': statusCode,
-      if (duration != null) 'durationMs': duration!.inMilliseconds,
-      if (error != null) 'error': error,
-    };
-  }
+  Map<String, dynamic> toMap() => {
+        'method': method,
+        'url': url,
+        'timestamp': timestamp.toIso8601String(),
+        if (headers != null) 'headers': headers,
+        if (body != null) 'body': body,
+        if (response != null) 'response': response,
+        if (statusCode != null) 'statusCode': statusCode,
+        if (duration != null) 'durationMs': duration!.inMilliseconds,
+        if (error != null) 'error': error,
+      };
 }
 
 /// Request/response logger for payment operations.
@@ -165,7 +161,7 @@ class RequestLogEntry {
 class RequestLogger {
   /// Creates a request logger with optional configuration and callback.
   RequestLogger({
-    this.config = const RequestLoggerConfig(),
+    this.config = RequestLoggerConfig.defaults,
     this.onLog,
   });
 
@@ -278,10 +274,8 @@ class RequestLogger {
   }
 
   /// Sanitize a URL by removing sensitive query parameters.
-  String _sanitizeUrl(String url) {
-    // Sanitize any sensitive data that might be in the URL
-    return LogSanitizer.sanitize(url);
-  }
+  // Sanitize any sensitive data that might be in the URL.
+  String _sanitizeUrl(String url) => LogSanitizer.sanitize(url);
 
   /// Sanitize headers by masking sensitive values.
   Map<String, String> _sanitizeHeaders(Map<String, String> headers) {

@@ -247,6 +247,32 @@ void main() {
       );
     });
 
+    test('emits circuitOpened after the failing request completes', () async {
+      mockClient.shouldFail = true;
+      final events = <ResilienceEvent>[];
+
+      final resilientClient = ResilientNetworkClient(
+        client: mockClient,
+        circuitName: 'event_order_test',
+        config: ResilienceConfig(
+          enableRetry: false,
+          circuitBreakerConfig: const CircuitBreakerConfig(failureThreshold: 1),
+        ),
+        onEvent: events.add,
+      );
+
+      await expectLater(
+        resilientClient.post('https://api.test.com'),
+        throwsA(isA<TimeoutException>()),
+      );
+
+      expect(resilientClient.isCircuitOpen, isTrue);
+      expect(
+        events.map((e) => e.type),
+        contains(ResilienceEventType.circuitOpened),
+      );
+    });
+
     test('should allow manual circuit reset', () async {
       mockClient.shouldFail = true;
 

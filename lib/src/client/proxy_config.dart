@@ -50,7 +50,7 @@ class ProxyConfig {
   /// Default payment provider type.
   ///
   /// This will be sent to the backend in each request.
-  /// Can be overridden per-request or when calling [initializeWithProvider].
+  /// Can be overridden per-request or when calling `initializeWithProvider`.
   final ProviderType? defaultProvider;
 
   /// Authorization token (e.g., JWT token).
@@ -139,17 +139,16 @@ class ProxyConfig {
     Duration? timeout,
     int? maxRetries,
     Duration? retryDelay,
-  }) {
-    return ProxyConfig(
-      baseUrl: baseUrl ?? this.baseUrl,
-      defaultProvider: defaultProvider ?? this.defaultProvider,
-      authToken: authToken ?? this.authToken,
-      headers: headers ?? this.headers,
-      timeout: timeout ?? this.timeout,
-      maxRetries: maxRetries ?? this.maxRetries,
-      retryDelay: retryDelay ?? this.retryDelay,
-    );
-  }
+  }) =>
+      ProxyConfig(
+        baseUrl: baseUrl ?? this.baseUrl,
+        defaultProvider: defaultProvider ?? this.defaultProvider,
+        authToken: authToken ?? this.authToken,
+        headers: headers ?? this.headers,
+        timeout: timeout ?? this.timeout,
+        maxRetries: maxRetries ?? this.maxRetries,
+        retryDelay: retryDelay ?? this.retryDelay,
+      );
 
   @override
   bool operator ==(Object other) =>

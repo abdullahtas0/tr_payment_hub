@@ -299,7 +299,7 @@ class ResilientNetworkClient implements NetworkClient {
     try {
       // Wrap with circuit breaker if enabled
       if (_config.enableCircuitBreaker && _circuitBreaker != null) {
-        return _circuitBreaker!.execute(() async {
+        return await _circuitBreaker!.execute(() async {
           // Wrap with retry if enabled
           if (_config.enableRetry && _retryHandler != null) {
             return _retryHandler!.execute(
@@ -320,7 +320,7 @@ class ResilientNetworkClient implements NetworkClient {
 
       // Only retry, no circuit breaker
       if (_config.enableRetry && _retryHandler != null) {
-        return _retryHandler!.execute(
+        return await _retryHandler!.execute(
           operation,
           onRetry: (attempt, error, delay) {
             _emitEvent(
@@ -333,7 +333,7 @@ class ResilientNetworkClient implements NetworkClient {
         );
       }
 
-      return operation();
+      return await operation();
     } finally {
       // Emit circuit state change events
       _checkAndEmitCircuitStateChange(previousState);

@@ -413,6 +413,26 @@ void main() {
       );
     });
 
+    test('forged Sonuc=1 callback never returns success', () async {
+      await provider.initialize(config);
+
+      await expectLater(
+        provider.complete3DSPayment(
+          'TX123',
+          callbackData: {
+            'Sonuc': '1',
+            'Sonuc_Str': 'Islem Basarili',
+            'Dekont_ID': '999',
+            'Tutar': '100,00',
+          },
+        ),
+        throwsA(
+          isA<PaymentException>()
+              .having((e) => e.code, 'code', 'provider_unverified'),
+        ),
+      );
+    });
+
     test('should return default installment options', () async {
       await provider.initialize(config);
 

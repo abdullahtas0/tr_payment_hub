@@ -25,6 +25,7 @@ import '../enums.dart';
 /// }
 /// ```
 class PaymentException implements Exception {
+  /// Creates a payment exception with a machine readable [code].
   const PaymentException({
     required this.code,
     required this.message,
@@ -79,6 +80,7 @@ class PaymentException implements Exception {
   // Factory Constructors - Common Errors
   // ============================================
 
+  /// Insufficient funds / yetersiz bakiye.
   factory PaymentException.insufficientFunds({
     String? providerCode,
     String? providerMessage,
@@ -92,6 +94,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Invalid card details / geçersiz kart.
   factory PaymentException.invalidCard({
     String? providerCode,
     String? providerMessage,
@@ -105,6 +108,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Expired card / süresi dolmuş kart.
   factory PaymentException.expiredCard({
     String? providerCode,
     String? providerMessage,
@@ -118,6 +122,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Invalid CVV / geçersiz CVV.
   factory PaymentException.invalidCVV({
     String? providerCode,
     String? providerMessage,
@@ -131,6 +136,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Transaction declined / işlem reddedildi.
   factory PaymentException.declined({
     String? providerCode,
     String? providerMessage,
@@ -144,6 +150,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// 3D Secure verification failed / 3DS başarısız.
   factory PaymentException.threeDSFailed({
     String? providerCode,
     String? providerMessage,
@@ -157,6 +164,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Network error / bağlantı hatası.
   factory PaymentException.networkError({
     String? providerMessage,
     ProviderType? provider,
@@ -168,6 +176,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Configuration error / yapılandırma hatası.
   factory PaymentException.configError({
     required String message,
     ProviderType? provider,
@@ -178,6 +187,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Operation timed out / zaman aşımı.
   factory PaymentException.timeout({ProviderType? provider}) =>
       PaymentException(
         code: 'timeout',
@@ -185,6 +195,7 @@ class PaymentException implements Exception {
         provider: provider,
       );
 
+  /// Unknown error / bilinmeyen hata.
   factory PaymentException.unknown({
     String? providerCode,
     String? providerMessage,
@@ -210,10 +221,19 @@ class PaymentException implements Exception {
         'success': false,
       };
 
+  /// Canonical machine readable error code (e.g. `invalid_hash`).
   final String code;
+
+  /// Human readable error message.
   final String message;
+
+  /// Raw error code returned by the provider, if any.
   final String? providerCode;
+
+  /// Raw error message returned by the provider, if any.
   final String? providerMessage;
+
+  /// Provider that produced the error, if known.
   final ProviderType? provider;
 
   @override

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [development]
+    branches: [master, development]
   pull_request:
-    branches: [development]
+    branches: [master, development]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -67,6 +67,14 @@ jobs:
     needs: [analyze, test]
     steps:
       - uses: actions/checkout@v4
+
+      # The example app's Gradle version does not support the runner's
+      # default JDK; pin the JDK it was built with.
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2

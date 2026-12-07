@@ -1,6 +1,8 @@
+// Kept for Flutter < 3.47 compatibility in 3.x.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-/// Theme configuration for [PaymentWebView] widget.
+/// Theme configuration for `PaymentWebView` widget.
 ///
 /// Allows customization of the WebView appearance including colors,
 /// loading indicators, and navigation elements.
@@ -118,23 +120,22 @@ class PaymentWebViewTheme {
     IconData? closeButtonIcon,
     Widget? errorWidget,
     bool? showProgressIndicator,
-  }) {
-    return PaymentWebViewTheme(
-      backgroundColor: backgroundColor ?? this.backgroundColor,
-      progressColor: progressColor ?? this.progressColor,
-      loadingText: loadingText ?? this.loadingText,
-      loadingTextStyle: loadingTextStyle ?? this.loadingTextStyle,
-      loadingWidget: loadingWidget ?? this.loadingWidget,
-      appBarColor: appBarColor ?? this.appBarColor,
-      appBarTitle: appBarTitle ?? this.appBarTitle,
-      appBarTitleStyle: appBarTitleStyle ?? this.appBarTitleStyle,
-      showCloseButton: showCloseButton ?? this.showCloseButton,
-      closeButtonIcon: closeButtonIcon ?? this.closeButtonIcon,
-      errorWidget: errorWidget ?? this.errorWidget,
-      showProgressIndicator:
-          showProgressIndicator ?? this.showProgressIndicator,
-    );
-  }
+  }) =>
+      PaymentWebViewTheme(
+        backgroundColor: backgroundColor ?? this.backgroundColor,
+        progressColor: progressColor ?? this.progressColor,
+        loadingText: loadingText ?? this.loadingText,
+        loadingTextStyle: loadingTextStyle ?? this.loadingTextStyle,
+        loadingWidget: loadingWidget ?? this.loadingWidget,
+        appBarColor: appBarColor ?? this.appBarColor,
+        appBarTitle: appBarTitle ?? this.appBarTitle,
+        appBarTitleStyle: appBarTitleStyle ?? this.appBarTitleStyle,
+        showCloseButton: showCloseButton ?? this.showCloseButton,
+        closeButtonIcon: closeButtonIcon ?? this.closeButtonIcon,
+        errorWidget: errorWidget ?? this.errorWidget,
+        showProgressIndicator:
+            showProgressIndicator ?? this.showProgressIndicator,
+      );
 
   @override
   bool operator ==(Object other) {

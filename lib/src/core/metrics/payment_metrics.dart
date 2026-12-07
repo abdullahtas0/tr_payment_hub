@@ -42,42 +42,85 @@ class MetricNames {
   MetricNames._();
 
   // Payment metrics
+  /// Metric name 'payment.attempt'.
   static const paymentAttempt = 'payment.attempt';
+
+  /// Metric name 'payment.success'.
   static const paymentSuccess = 'payment.success';
+
+  /// Metric name 'payment.failed'.
   static const paymentFailed = 'payment.failed';
+
+  /// Metric name 'payment.duration'.
   static const paymentDuration = 'payment.duration';
 
   // 3DS metrics
+  /// Metric name '3ds.init.attempt'.
   static const threeDSInitAttempt = '3ds.init.attempt';
+
+  /// Metric name '3ds.init.success'.
   static const threeDSInitSuccess = '3ds.init.success';
+
+  /// Metric name '3ds.init.failed'.
   static const threeDSInitFailed = '3ds.init.failed';
+
+  /// Metric name '3ds.complete.attempt'.
   static const threeDSCompleteAttempt = '3ds.complete.attempt';
+
+  /// Metric name '3ds.complete.success'.
   static const threeDSCompleteSuccess = '3ds.complete.success';
+
+  /// Metric name '3ds.complete.failed'.
   static const threeDSCompleteFailed = '3ds.complete.failed';
 
   // Refund metrics
+  /// Metric name 'refund.attempt'.
   static const refundAttempt = 'refund.attempt';
+
+  /// Metric name 'refund.success'.
   static const refundSuccess = 'refund.success';
+
+  /// Metric name 'refund.failed'.
   static const refundFailed = 'refund.failed';
 
   // Installment query metrics
+  /// Metric name 'installment.query'.
   static const installmentQuery = 'installment.query';
+
+  /// Metric name 'installment.query.failed'.
   static const installmentQueryFailed = 'installment.query.failed';
 
   // Network metrics
+  /// Metric name 'network.request'.
   static const networkRequest = 'network.request';
+
+  /// Metric name 'network.error'.
   static const networkError = 'network.error';
+
+  /// Metric name 'network.timeout'.
   static const networkTimeout = 'network.timeout';
 
   // Resilience metrics
+  /// Metric name 'resilience.retry'.
   static const retryAttempt = 'resilience.retry';
+
+  /// Metric name 'resilience.circuit.opened'.
   static const circuitOpened = 'resilience.circuit.opened';
+
+  /// Metric name 'resilience.circuit.closed'.
   static const circuitClosed = 'resilience.circuit.closed';
+
+  /// Metric name 'resilience.circuit.rejected'.
   static const circuitRejected = 'resilience.circuit.rejected';
 
   // Saved card metrics
+  /// Metric name 'savedcard.charge'.
   static const savedCardCharge = 'savedcard.charge';
+
+  /// Metric name 'savedcard.list'.
   static const savedCardList = 'savedcard.list';
+
+  /// Metric name 'savedcard.delete'.
   static const savedCardDelete = 'savedcard.delete';
 }
 
@@ -348,10 +391,8 @@ class InMemoryMetricsCollector implements MetricsCollector {
   void _updateStats(MetricEvent event) {
     final stats = _stats.putIfAbsent(
       event.provider,
-      () => _ProviderStats(),
-    );
-
-    stats.firstEventTime ??= event.timestamp;
+      _ProviderStats.new,
+    )..firstEventTime ??= event.timestamp;
 
     // Update based on metric name
     if (event.name == MetricNames.paymentAttempt ||
@@ -449,9 +490,16 @@ class MetricsTimer {
     this.tags = const {},
   }) : _stopwatch = Stopwatch()..start();
 
+  /// Collector that receives the recorded duration.
   final MetricsCollector collector;
+
+  /// Metric name.
   final String name;
+
+  /// Provider the metric belongs to.
   final ProviderType provider;
+
+  /// Extra tags attached to the metric.
   final Map<String, String> tags;
   final Stopwatch _stopwatch;
 

@@ -68,7 +68,7 @@ class NetworkResponse {
 ///
 /// ## Default Implementation
 ///
-/// The package provides [HttpNetworkClient] as the default implementation
+/// The package provides `HttpNetworkClient` as the default implementation
 /// using the `http` package.
 ///
 /// ## Custom Implementation Example (Dio)
@@ -196,7 +196,7 @@ abstract class NetworkClient {
 /// Exception thrown when a network operation fails.
 ///
 /// This is a low-level exception used by [NetworkClient] implementations.
-/// Payment providers typically catch this and throw [PaymentException] instead.
+/// Payment providers typically catch this and throw `PaymentException` instead.
 class NetworkException implements Exception {
   /// Creates a new [NetworkException].
   const NetworkException({

@@ -130,6 +130,7 @@ const _defaultEnableRetry = true;
 
 /// iyzico için config
 class IyzicoConfig implements PaymentConfig {
+  /// Creates an iyzico configuration.
   const IyzicoConfig({
     required this.merchantId,
     required this.apiKey,

@@ -87,6 +87,75 @@ void main() {
   });
 
   group('LogSanitizer', () {
+    group('3.2.1 masking gaps', () {
+      test('masks XML card/password tags', () {
+        final out = LogSanitizer.sanitize(
+          '<KK_No>5528790000000008</KK_No><KK_CVC>123</KK_CVC>'
+          '<CLIENT_PASSWORD>p4ss!</CLIENT_PASSWORD><GUID>abc-guid</GUID>',
+        );
+        expect(out, isNot(contains('123<')));
+        expect(out, isNot(contains('p4ss!')));
+        expect(out, isNot(contains('abc-guid')));
+        expect(out, isNot(contains('0000000008')));
+        expect(out, contains('<KK_CVC>'));
+      });
+
+      test('masks card numbers written with spaces or dashes', () {
+        for (final pan in ['4111 1111 1111 1111', '4111-1111-1111-1111']) {
+          final out = LogSanitizer.sanitize('card: $pan end');
+          expect(out, isNot(contains(pan)), reason: pan);
+          // Only BIN (6) + last 4 digits remain visible.
+          expect(out, matches(RegExp(r'411111X{6,}1111 end')));
+        }
+      });
+
+      test('masks provider-specific secret keys in maps', () {
+        final out = LogSanitizer.sanitizeMap({
+          'merchant_salt': 'salt-value',
+          'paytr_token': 'token-value',
+          'app_secret': 'secret-value',
+          'cc_no': '5528790000000008',
+          'hash_key': 'hash-value',
+          'MERCHANT_KEY_SECRET': 'upper-value',
+          'identityNumber': '74300864791',
+          'orderId': 'ORDER1',
+        });
+        final text = out.toString();
+        for (final v in [
+          'salt-value',
+          'token-value',
+          'secret-value',
+          '5528790000000008',
+          'hash-value',
+          'upper-value',
+          '74300864791',
+        ]) {
+          expect(text, isNot(contains(v)), reason: v);
+        }
+        expect(out['orderId'], 'ORDER1');
+      });
+
+      test('masks secrets inside JSON and form strings', () {
+        final out = LogSanitizer.sanitize(
+          '{"merchant_salt":"s4lt","paytr_token":"t0k"} '
+          'merchant_key=k3y&hash_key=h4sh',
+        );
+        for (final v in ['s4lt', 't0k', 'k3y', 'h4sh']) {
+          expect(out, isNot(contains(v)), reason: v);
+        }
+      });
+
+      test('returns [TRUNCATED] beyond the depth limit', () {
+        Map<String, dynamic> nested = {'cvv': '999'};
+        for (var i = 0; i < 15; i++) {
+          nested = {'level$i': nested};
+        }
+        final out = LogSanitizer.sanitizeMap(nested);
+        expect(out.toString(), isNot(contains('999')));
+        expect(out.toString(), contains('[TRUNCATED]'));
+      });
+    });
+
     test('should mask 16-digit card numbers', () {
       const input = 'Card number: 5528790000000008';
       final output = LogSanitizer.sanitize(input);

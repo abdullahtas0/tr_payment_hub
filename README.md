@@ -14,8 +14,12 @@ Unified Turkish payment gateway integration for Flutter/Dart applications.
 |----------|--------|---------|-----|--------------|---------|-------------|
 | iyzico   | ✅ Stable | Yes | Yes | Yes | Yes | Yes |
 | PayTR    | ✅ Stable | Yes | Yes | Yes | Yes | No |
-| Param    | ✅ Stable | Yes | Yes | Yes | Yes | No |
-| Sipay    | ✅ Stable | Yes | Yes | Yes | Yes | Yes |
+| Param    | ⚠️ Experimental | Yes | Disabled¹ | Yes | Yes | No |
+| Sipay    | ⚠️ Experimental | Yes | Yes² | Yes | Yes | Yes |
+
+¹ Param 3DS completion is disabled in 3.2.1 for security reasons: the callback signature could not be verified against the official documentation, so `complete3DSPayment` throws `PaymentException(code: 'provider_unverified')`.
+
+² Sipay 3DS completion requires a valid `hash_key` and the result is taken from a server-side status query, never from the callback's status field.
 
 ## Features
 
@@ -112,7 +116,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  tr_payment_hub: ^3.2.0
+  tr_payment_hub: ^3.2.1
 ```
 
 Then run:

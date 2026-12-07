@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
 
+import '../../utils/security_utils.dart';
+
 /// Handles iyzico IYZWSv2 authentication for API requests.
 ///
 /// This class implements the iyzico authentication protocol which uses
@@ -93,6 +95,40 @@ class IyzicoAuth {
     final base64Auth = base64.encode(utf8.encode(authString));
 
     return 'IYZWSv2 $base64Auth';
+  }
+
+  /// Calculates an iyzico response signature.
+  ///
+  /// `hex(HMAC_SHA256(secretKey, params.join(':')))`
+  ///
+  /// The parameter order depends on the operation; for the 3DS callbackURL
+  /// redirection it is `conversationData, conversationId, mdStatus,
+  /// paymentId, status`.
+  ///
+  /// Source: https://docs.iyzico.com/en/advanced/response-signature-validation
+  String calculateResponseSignature(List<String> params) =>
+      _calculateHmacSignature(params.join(':'));
+
+  /// Verifies the `signature` posted to the 3DS callback URL.
+  ///
+  /// Returns `false` when [receivedSignature] is empty. Uses a constant-time
+  /// comparison.
+  bool verifyCallbackSignature({
+    required String conversationData,
+    required String conversationId,
+    required String mdStatus,
+    required String paymentId,
+    required String status,
+    required String receivedSignature,
+  }) {
+    if (receivedSignature.isEmpty) return false;
+    final expected = calculateResponseSignature(
+      [conversationData, conversationId, mdStatus, paymentId, status],
+    );
+    return SecurityUtils.constantTimeEquals(
+      expected,
+      receivedSignature.toLowerCase(),
+    );
   }
 
   /// Random key oluştur (timestamp + random)

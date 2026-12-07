@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:test/test.dart';
 import 'package:tr_payment_hub/src/providers/iyzico/iyzico_auth.dart';
 import 'package:tr_payment_hub/src/providers/iyzico/iyzico_error_mapper.dart';
@@ -363,6 +366,131 @@ void main() {
     });
   });
 
+  group('iyzico signatures (KAT)', () {
+    final vectors = ((jsonDecode(
+      File('test/fixtures/kat/iyzico.json').readAsStringSync(),
+    ) as Map<String, dynamic>)['vectors'] as List)
+        .cast<Map<String, dynamic>>();
+
+    for (final v in vectors) {
+      final input = v['input'] as Map<String, dynamic>;
+      test('${v['operation']} (${v['kind']}) -> ${v['expected']}', () {
+        final auth = IyzicoAuth(
+          apiKey: 'unused',
+          secretKey: input['secret_key'] as String,
+        );
+        final params = v['operation'] == 'response_signature'
+            ? (input['params'] as List).cast<String>()
+            : [
+                input['conversationData'] as String,
+                input['conversationId'] as String,
+                input['mdStatus'] as String,
+                input['paymentId'] as String,
+                input['status'] as String,
+              ];
+        expect(auth.calculateResponseSignature(params), v['expected']);
+      });
+    }
+  });
+
+  group('iyzico complete3DSPayment callback checks (3.2.1)', () {
+    final vector = ((jsonDecode(
+      File('test/fixtures/kat/iyzico.json').readAsStringSync(),
+    ) as Map<String, dynamic>)['vectors'] as List)
+        .cast<Map<String, dynamic>>()
+        .firstWhere((v) => v['operation'] == 'callback_signature');
+    final input = vector['input'] as Map<String, dynamic>;
+    late _IyzicoFakeClient client;
+    late IyzicoProvider provider;
+
+    setUp(() async {
+      client = _IyzicoFakeClient();
+      provider = IyzicoProvider(networkClient: client);
+      await provider.initialize(
+        IyzicoConfig(
+          merchantId: 'm',
+          apiKey: 'sandbox-api',
+          secretKey: input['secret_key'] as String,
+        ),
+      );
+    });
+
+    tearDown(() => provider.dispose());
+
+    Map<String, dynamic> callback() => {
+          'conversationData': input['conversationData'],
+          'conversationId': input['conversationId'],
+          'mdStatus': input['mdStatus'],
+          'paymentId': input['paymentId'],
+          'status': input['status'],
+          'signature': vector['expected'],
+        };
+
+    test('valid signature and mdStatus=1 calls 3DS auth', () async {
+      final result = await provider.complete3DSPayment(
+        input['paymentId'] as String,
+        callbackData: callback(),
+      );
+      expect(result.isSuccess, isTrue);
+      expect(client.calls, 1);
+    });
+
+    test('invalid signature throws and does not call auth', () async {
+      final data = callback()..['signature'] = 'deadbeef';
+      await expectLater(
+        provider.complete3DSPayment('22484292', callbackData: data),
+        throwsA(
+          isA<PaymentException>().having((e) => e.code, 'code', 'invalid_hash'),
+        ),
+      );
+      expect(client.calls, 0);
+    });
+
+    test('missing signature throws and does not call auth', () async {
+      final data = callback()..remove('signature');
+      await expectLater(
+        provider.complete3DSPayment('22484292', callbackData: data),
+        throwsA(isA<PaymentException>()),
+      );
+      expect(client.calls, 0);
+    });
+
+    test('missing callback data throws and does not call auth', () async {
+      await expectLater(
+        provider.complete3DSPayment('22484292'),
+        throwsA(isA<PaymentException>()),
+      );
+      expect(client.calls, 0);
+    });
+
+    test('mdStatus != 1 throws even with a valid signature', () async {
+      final failVector = ((jsonDecode(
+        File('test/fixtures/kat/iyzico.json').readAsStringSync(),
+      ) as Map<String, dynamic>)['vectors'] as List)
+          .cast<Map<String, dynamic>>()
+          .lastWhere((v) => v['operation'] == 'callback_signature');
+      final fi = failVector['input'] as Map<String, dynamic>;
+      await expectLater(
+        provider.complete3DSPayment(
+          fi['paymentId'] as String,
+          callbackData: {
+            'conversationData': fi['conversationData'],
+            'conversationId': fi['conversationId'],
+            'mdStatus': fi['mdStatus'],
+            'paymentId': fi['paymentId'],
+            'status': fi['status'],
+            'signature': failVector['expected'],
+          },
+        ),
+        throwsA(
+          isA<PaymentException>()
+              .having((e) => e.code, 'code', 'threeds_failed'),
+        ),
+      );
+      expect(client.calls, 0);
+    });
+  });
+
   group('IyzicoConfig', () {
     test('should return sandbox URL when isSandbox is true', () {
       const config = IyzicoConfig(
@@ -435,3 +563,60 @@ PaymentRequest _createTestRequest() => const PaymentRequest(
         ),
       ],
     );
+
+class _IyzicoFakeClient implements NetworkClient {
+  int calls = 0;
+
+  NetworkResponse _respond() {
+    calls++;
+    return NetworkResponse.success(
+      File('test/fixtures/iyzico/payment_success.json').readAsStringSync(),
+    );
+  }
+
+  @override
+  Future<NetworkResponse> post(
+    String url, {
+    Map<String, String>? headers,
+    dynamic body,
+    Duration? timeout,
+  }) async =>
+      _respond();
+
+  @override
+  Future<NetworkResponse> postForm(
+    String url, {
+    Map<String, String>? headers,
+    Map<String, String>? fields,
+    Duration? timeout,
+  }) async =>
+      _respond();
+
+  @override
+  Future<NetworkResponse> get(
+    String url, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      _respond();
+
+  @override
+  Future<NetworkResponse> put(
+    String url, {
+    Map<String, String>? headers,
+    dynamic body,
+    Duration? timeout,
+  }) async =>
+      _respond();
+
+  @override
+  Future<NetworkResponse> delete(
+    String url, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      _respond();
+
+  @override
+  void dispose() {}
+}

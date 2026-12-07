@@ -5,10 +5,10 @@
 ///
 /// ## Core Components
 ///
-/// - [NetworkClient] - Abstract interface for HTTP operations
-/// - [HttpNetworkClient] - Default implementation using `http` package
-/// - [NetworkResponse] - Response wrapper
-/// - [NetworkException] - Network error exception
+/// - `NetworkClient` - Abstract interface for HTTP operations
+/// - `HttpNetworkClient` - Default implementation using `http` package
+/// - `NetworkResponse` - Response wrapper
+/// - `NetworkException` - Network error exception
 ///
 /// ## Custom HTTP Client Example
 ///

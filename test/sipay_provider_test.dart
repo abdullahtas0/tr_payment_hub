@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:test/test.dart';
 import 'package:tr_payment_hub/src/providers/sipay/sipay_auth.dart';
 import 'package:tr_payment_hub/src/providers/sipay/sipay_error_mapper.dart';
@@ -61,9 +64,11 @@ void main() {
     test('should verify callback hash correctly', () {
       // Geçersiz hash
       final isValid = auth.verifyCallbackHash(
+        paymentStatus: '1',
+        total: '100.00',
         invoiceId: 'INV123',
         orderId: 'ORD123',
-        status: 'success',
+        currencyCode: 'TRY',
         receivedHash: 'invalid_hash',
       );
 
@@ -445,6 +450,121 @@ void main() {
     });
   });
 
+  group('Sipay callback verification (3.2.1)', () {
+    final vector = ((jsonDecode(
+      File('test/fixtures/kat/sipay.json').readAsStringSync(),
+    ) as Map<String, dynamic>)['vectors'] as List)
+        .cast<Map<String, dynamic>>()
+        .first;
+    final input = (vector['input'] as Map).cast<String, String>();
+
+    test('KAT: documented Hash v2 vector verifies', () {
+      final auth = SipayAuth(
+        appKey: 'k',
+        appSecret: input['app_secret']!,
+        merchantKey: 'm',
+      );
+      expect(
+        auth.verifyCallbackHash(
+          paymentStatus: input['payment_status']!,
+          total: input['total']!,
+          invoiceId: input['invoice_id']!,
+          orderId: input['order_id']!,
+          currencyCode: input['currency_code']!,
+          receivedHash: vector['expected'] as String,
+        ),
+        isTrue,
+      );
+    });
+
+    late _SipayFakeClient client;
+    SipayProvider? provider;
+
+    Future<void> init() async {
+      provider = SipayProvider(networkClient: client);
+      await provider!.initialize(
+        SipayConfig(
+          merchantId: 'M1',
+          apiKey: 'app_key',
+          secretKey: input['app_secret']!,
+          merchantKey: 'merchant_key',
+        ),
+      );
+    }
+
+    Map<String, dynamic> signedCallback() => {
+          'payment_status': input['payment_status'],
+          'total': input['total'],
+          'invoice_id': input['invoice_id'],
+          'order_id': input['order_id'],
+          'currency_code': input['currency_code'],
+          'hash_key': vector['expected'],
+          'status': 'success',
+        };
+
+    tearDown(() => provider?.dispose());
+
+    test('forged status=success without hash_key is rejected', () async {
+      client = _SipayFakeClient(statusBody: '{"order_status":"success"}');
+      await init();
+      await expectLater(
+        provider!.complete3DSPayment(
+          'INV-DOCS-001',
+          callbackData: {'status': 'success', 'invoice_id': 'INV-DOCS-001'},
+        ),
+        throwsA(
+          isA<PaymentException>().having((e) => e.code, 'code', 'invalid_hash'),
+        ),
+      );
+      expect(client.statusQueries, 0);
+    });
+
+    test('forged callback with a wrong hash_key is rejected', () async {
+      client = _SipayFakeClient(statusBody: '{"order_status":"success"}');
+      await init();
+      final data = signedCallback()..['total'] = '1.00';
+      await expectLater(
+        provider!.complete3DSPayment('INV-DOCS-001', callbackData: data),
+        throwsA(
+          isA<PaymentException>().having((e) => e.code, 'code', 'invalid_hash'),
+        ),
+      );
+    });
+
+    test('signed callback still uses the server-side status query', () async {
+      client = _SipayFakeClient(statusBody: '{"order_status":"failed"}');
+      await init();
+      final result = await provider!.complete3DSPayment(
+        'INV-DOCS-001',
+        callbackData: signedCallback(),
+      );
+      expect(result.isSuccess, isFalse);
+      expect(client.statusQueries, 1);
+    });
+
+    test('signed callback + successful status query succeeds', () async {
+      client = _SipayFakeClient(statusBody: '{"order_status":"success"}');
+      await init();
+      final result = await provider!.complete3DSPayment(
+        'INV-DOCS-001',
+        callbackData: signedCallback(),
+      );
+      expect(result.isSuccess, isTrue);
+    });
+
+    test('status query failure throws instead of returning failed', () async {
+      client = _SipayFakeClient(statusBody: 'oops', statusCode: 500);
+      await init();
+      await expectLater(
+        provider!.complete3DSPayment(
+          'INV-DOCS-001',
+          callbackData: signedCallback(),
+        ),
+        throwsA(isA<PaymentException>()),
+      );
+    });
+  });
+
   group('SipayConfig', () {
     test('should return sandbox URL when isSandbox is true', () {
       const config = SipayConfig(
@@ -530,3 +650,70 @@ PaymentRequest _createTestRequest() => const PaymentRequest(
         ),
       ],
     );
+
+class _SipayFakeClient implements NetworkClient {
+  _SipayFakeClient({required this.statusBody, this.statusCode = 200});
+
+  final String statusBody;
+  final int statusCode;
+  int statusQueries = 0;
+
+  NetworkResponse _respond(String url) {
+    if (url.endsWith('/token')) {
+      return NetworkResponse.success('{"data":{"token":"t"}}');
+    }
+    if (url.endsWith('/checkStatus')) {
+      statusQueries++;
+      return statusCode == 200
+          ? NetworkResponse.success(statusBody)
+          : NetworkResponse.error(statusCode, statusBody);
+    }
+    return NetworkResponse.error(404, 'not found');
+  }
+
+  @override
+  Future<NetworkResponse> post(
+    String url, {
+    Map<String, String>? headers,
+    dynamic body,
+    Duration? timeout,
+  }) async =>
+      _respond(url);
+
+  @override
+  Future<NetworkResponse> postForm(
+    String url, {
+    Map<String, String>? headers,
+    Map<String, String>? fields,
+    Duration? timeout,
+  }) async =>
+      _respond(url);
+
+  @override
+  Future<NetworkResponse> get(
+    String url, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      _respond(url);
+
+  @override
+  Future<NetworkResponse> put(
+    String url, {
+    Map<String, String>? headers,
+    dynamic body,
+    Duration? timeout,
+  }) async =>
+      _respond(url);
+
+  @override
+  Future<NetworkResponse> delete(
+    String url, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      _respond(url);
+
+  @override
+  void dispose() {}
+}

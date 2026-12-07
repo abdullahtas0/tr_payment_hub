@@ -16,19 +16,85 @@ enum ProviderType {
 }
 
 /// Para birimleri
-enum Currency { tryLira, usd, eur, gbp }
+enum Currency {
+  /// Turkish lira (TRY).
+  tryLira,
+
+  /// US dollar (USD).
+  usd,
+
+  /// Euro (EUR).
+  eur,
+
+  /// British pound (GBP).
+  gbp,
+}
 
 /// Kart tipleri
-enum CardType { creditCard, debitCard, prepaidCard }
+enum CardType {
+  /// Credit card.
+  creditCard,
+
+  /// Debit card.
+  debitCard,
+
+  /// Prepaid card.
+  prepaidCard,
+}
 
 /// Kart şeması
-enum CardAssociation { visa, masterCard, amex, troy }
+enum CardAssociation {
+  /// Visa.
+  visa,
+
+  /// Mastercard.
+  masterCard,
+
+  /// American Express.
+  amex,
+
+  /// Troy (Turkish domestic scheme).
+  troy,
+}
 
 /// Ödeme durumu
-enum PaymentStatus { pending, success, failed, refunded, partiallyRefunded }
+enum PaymentStatus {
+  /// Payment started but not yet final.
+  pending,
+
+  /// Payment completed successfully.
+  success,
+
+  /// Payment failed.
+  failed,
+
+  /// Payment fully refunded.
+  refunded,
+
+  /// Payment partially refunded.
+  partiallyRefunded,
+}
 
 /// 3DS durumu
-enum ThreeDSStatus { notRequired, pending, completed, failed }
+enum ThreeDSStatus {
+  /// 3DS is not required.
+  notRequired,
+
+  /// 3DS verification is pending.
+  pending,
+
+  /// 3DS verification completed.
+  completed,
+
+  /// 3DS verification failed.
+  failed,
+}
 
 /// Ürün tipi
-enum ItemType { physical, virtual }
+enum ItemType {
+  /// Physical goods.
+  physical,
+
+  /// Virtual goods or services.
+  virtual,
+}

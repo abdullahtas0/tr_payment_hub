@@ -50,9 +50,11 @@ import '../../utils/security_utils.dart';
 ///
 /// ```dart
 /// final isValid = auth.verifyCallbackHash(
-///   invoiceId: 'INV_123',
-///   orderId: 'ORDER_456',
-///   status: 'success',
+///   paymentStatus: callbackData['payment_status'],
+///   total: callbackData['total'],
+///   invoiceId: callbackData['invoice_id'],
+///   orderId: callbackData['order_id'],
+///   currencyCode: callbackData['currency_code'],
 ///   receivedHash: callbackData['hash_key'],
 /// );
 /// ```
@@ -121,15 +123,28 @@ class SipayAuth {
   /// This is critical for security - standard string comparison
   /// can leak information through timing differences.
   bool verifyCallbackHash({
+    required String paymentStatus,
+    required String total,
     required String invoiceId,
     required String orderId,
-    required String status,
+    required String currencyCode,
     required String receivedHash,
   }) {
-    final hashString = '$merchantKey$invoiceId$orderId$status';
-    final calculatedHash = _generateHmacSha256(hashString);
+    if (receivedHash.isEmpty) return false;
+    // Hash v2: hex(HMAC_SHA256(app_secret,
+    //   payment_status|total|invoice_id|order_id|currency_code))
+    // Values are signed exactly as received; a missing value is "".
+    // Source: https://apidocs.sipay.com.tr/hash-validation-2106880m0
+    final message =
+        [paymentStatus, total, invoiceId, orderId, currencyCode].join('|');
+    final calculated = Hmac(sha256, utf8.encode(appSecret))
+        .convert(utf8.encode(message))
+        .toString();
     // Use constant-time comparison to prevent timing attacks
-    return SecurityUtils.constantTimeEquals(calculatedHash, receivedHash);
+    return SecurityUtils.constantTimeEquals(
+      calculated,
+      receivedHash.toLowerCase(),
+    );
   }
 
   /// HMAC-SHA256 hash hesaplama

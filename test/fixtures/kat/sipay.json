@@ -1,0 +1,21 @@
+{
+  "provider": "sipay",
+  "note": "Vector copied from the Sipay Hash v2 validation page.",
+  "vectors": [
+    {
+      "provider": "sipay",
+      "operation": "callback_hash_v2",
+      "input": {
+        "app_secret": "example_app_secret",
+        "payment_status": "1",
+        "total": "100.00",
+        "invoice_id": "INV-DOCS-001",
+        "order_id": "ORD-DOCS-001",
+        "currency_code": "TRY"
+      },
+      "expected": "2cbe480fb9d6104c3eacf3cc5a479b04f68d3dee5021e9cf45a48018e375b2b4",
+      "source": "https://apidocs.sipay.com.tr/hash-validation-2106880m0",
+      "kind": "doc"
+    }
+  ]
+}
