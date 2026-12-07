@@ -382,7 +382,13 @@ void main() {
         ((jsonDecode(File('test/fixtures/kat/iyzico.json').readAsStringSync())
                     as Map<String, dynamic>)['vectors']
                 as List)
-            .cast<Map<String, dynamic>>();
+            .cast<Map<String, dynamic>>()
+            // Other operations are covered by test/kat_test.dart.
+            .where(
+              (v) =>
+                  v['operation'] == 'response_signature' ||
+                  v['operation'] == 'callback_signature',
+            );
 
     for (final v in vectors) {
       final input = v['input'] as Map<String, dynamic>;

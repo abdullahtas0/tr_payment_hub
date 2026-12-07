@@ -1,6 +1,6 @@
 {
   "provider": "paytr",
-  "note": "Expected values computed with an independent Python hmac/hashlib implementation of the documented formula (PayTR publishes no sample values).",
+  "note": "PayTR publishes no sample values. Expected values were computed with an independent Python hmac/hashlib implementation of each documented formula (kind: derived).",
   "vectors": [
     {
       "provider": "paytr",
@@ -30,6 +30,88 @@
       },
       "expected": "bumUJSYqNokwTl/3losLZyMY5ZtJsq8t50qDlqysvGg=",
       "source": "https://dev.paytr.com/iframe-api/iframe-api-2-adim",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "iframe_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "user_ip": "85.34.78.112",
+        "merchant_oid": "IN123456",
+        "email": "buyer@example.com",
+        "payment_amount": "8450",
+        "user_basket": "W1siVGVzdCBQcm9kdWN0IiwiMTguMDAiLDFdLFsiU2Vjb25kIiwiMzMuMjUiLDJdXQ==",
+        "no_installment": "0",
+        "max_installment": "0",
+        "currency": "TL",
+        "test_mode": "1"
+      },
+      "expected": "5hfBl0fsu5QXZigcohWfg1Fi6Uqz2t9OXWND/Gnlj5M=",
+      "source": "https://dev.paytr.com/iframe-api/iframe-api-1-adim",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "direct_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "user_ip": "85.34.78.112",
+        "merchant_oid": "DR123456",
+        "email": "buyer@example.com",
+        "payment_amount": "84.50",
+        "payment_type": "card",
+        "installment_count": "0",
+        "currency": "TL",
+        "test_mode": "1",
+        "non_3d": "0"
+      },
+      "expected": "PVbpcVhjjRienPw8eRnRF0x3dEc98Cxy6xhVeRSVWys=",
+      "source": "https://dev.paytr.com/direkt-api/direkt-api-1-adim",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "status_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "merchant_oid": "SP123456"
+      },
+      "expected": "3Wevn5Lahj4KePmvVmHMBv7Emw/DqkaqTvEaCUPiIsY=",
+      "source": "https://dev.paytr.com/durum-sorgu",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "refund_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "merchant_oid": "SP123456",
+        "return_amount": "10.25"
+      },
+      "expected": "EBCSO0YOJe1P8kYfGTbkV/VkGPK3t3TFg2VaIHsH4T8=",
+      "source": "https://dev.paytr.com/iade-api",
+      "kind": "derived"
+    },
+    {
+      "provider": "paytr",
+      "operation": "bin_token",
+      "input": {
+        "merchant_id": "123456",
+        "merchant_key": "test-merchant-key",
+        "merchant_salt": "test-merchant-salt",
+        "bin_number": "45437500"
+      },
+      "expected": "y/4CNrbgAZsMPZ0J5sRHQpJXWot3rSSKm0fHI8Xn/EA=",
+      "source": "https://dev.paytr.com/direkt-api/bin-sorgulama-servisi",
       "kind": "derived"
     }
   ]

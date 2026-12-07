@@ -1,6 +1,6 @@
 {
   "provider": "iyzico",
-  "note": "Algorithm: hex(HMAC_SHA256(secretKey, params joined with ':')). The 'doc' vector is copied from iyzico's page; 'derived' vectors were computed with an independent Python implementation of the documented callbackURL parameter order.",
+  "note": "Algorithms: IYZWSv2 header, response/callback signatures hex(HMAC_SHA256(secretKey, params joined with ':')), X-IYZ-SIGNATURE-V3 hex(HMAC_SHA256(secretKey, secretKey+fields)). The 'doc' vector is copied from iyzico's page; 'derived' vectors were computed with an independent Python implementation of the documented formulas (iyzico publishes no secret key for the other samples).",
   "vectors": [
     {
       "provider": "iyzico",
@@ -48,6 +48,83 @@
       },
       "expected": "b835c482c945c10e70de971d4bc58820fcfb2030f17742d5091935fd155f7846",
       "source": "https://docs.iyzico.com/en/advanced/response-signature-validation",
+      "kind": "derived"
+    },
+    {
+      "provider": "iyzico",
+      "operation": "auth_header_v2",
+      "input": {
+        "api_key": "sandbox-3uHv0LccjcWDyFHTvJpiACKPcJwbczmZ",
+        "secret_key": "sandbox-kat-secret-key",
+        "random_key": "1722246017090123456789",
+        "uri_path": "/payment/bin/check",
+        "body": "{\"binNumber\":\"589004\"}"
+      },
+      "expected": "IYZWSv2 YXBpS2V5OnNhbmRib3gtM3VIdjBMY2NqY1dEeUZIVHZKcGlBQ0tQY0p3YmN6bVomcmFuZG9tS2V5OjE3MjIyNDYwMTcwOTAxMjM0NTY3ODkmc2lnbmF0dXJlOjU0MTEzNzczZmQzZjM2ZDM2NGY2N2JiYmU1ZTI1NWMzMmRlNWU5YWIwMzZiZmNjYWNiYjFjNjFhODdkNjQ4Njk=",
+      "source": "https://docs.iyzico.com/en/getting-started/preliminaries/authentication/hmacsha256-auth",
+      "kind": "derived"
+    },
+    {
+      "provider": "iyzico",
+      "operation": "auth_header_v2",
+      "input": {
+        "api_key": "sandbox-3uHv0LccjcWDyFHTvJpiACKPcJwbczmZ",
+        "secret_key": "sandbox-kat-secret-key",
+        "random_key": "1700000000000123456789",
+        "uri_path": "/v2/payment/refund",
+        "body": ""
+      },
+      "expected": "IYZWSv2 YXBpS2V5OnNhbmRib3gtM3VIdjBMY2NqY1dEeUZIVHZKcGlBQ0tQY0p3YmN6bVomcmFuZG9tS2V5OjE3MDAwMDAwMDAwMDAxMjM0NTY3ODkmc2lnbmF0dXJlOmYzZWM4MDAyN2Q3MmYxNGUwZThmODVlNjdmODY3ODI0MjBkMmVhNDVmODk4YTdjYWU0ZGQzMzAzZGRkM2RmMWM=",
+      "source": "https://docs.iyzico.com/en/getting-started/preliminaries/authentication/hmacsha256-auth",
+      "kind": "derived"
+    },
+    {
+      "provider": "iyzico",
+      "operation": "response_signature",
+      "input": {
+        "secret_key": "sandbox-kat-secret-key",
+        "params": [
+          "SUCCESS",
+          "22416034",
+          "TRY",
+          "B67832",
+          "conv-789",
+          "10.5",
+          "10",
+          "tok-123"
+        ]
+      },
+      "expected": "cab7656681dbc5618b61bc956fc9e12debf9a042cb102ae06c85fda185ee9dc7",
+      "source": "https://docs.iyzico.com/en/advanced/response-signature-validation",
+      "kind": "derived"
+    },
+    {
+      "provider": "iyzico",
+      "operation": "webhook_signature_v3",
+      "input": {
+        "secret_key": "sandbox-kat-secret-key",
+        "iyziEventType": "PAYMENT_API",
+        "paymentId": "22416032",
+        "paymentConversationId": "conv-123",
+        "status": "SUCCESS"
+      },
+      "expected": "473cc4c1a257962a68ed401c198b3aca08706c7a6a4bf4905de010567f4d498f",
+      "source": "https://docs.iyzico.com/en/advanced/webhook",
+      "kind": "derived"
+    },
+    {
+      "provider": "iyzico",
+      "operation": "webhook_signature_v3",
+      "input": {
+        "secret_key": "sandbox-kat-secret-key",
+        "iyziEventType": "CHECKOUT_FORM_AUTH",
+        "iyziPaymentId": "22416033",
+        "token": "d3c5a1a8-token",
+        "paymentConversationId": "conv-456",
+        "status": "SUCCESS"
+      },
+      "expected": "2745899d223659e7c83ecd7c1b838f14afca2c35d247f600ed5b591868b72805",
+      "source": "https://docs.iyzico.com/en/advanced/webhook",
       "kind": "derived"
     }
   ]

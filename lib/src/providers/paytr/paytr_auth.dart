@@ -120,11 +120,30 @@ class PayTRAuth {
     return _generateToken(hashString);
   }
 
+  /// BIN query token: `base64(HMAC_SHA256(bin_number + merchant_id +
+  /// merchant_salt, merchant_key))`. Note the order: the BIN comes first.
+  ///
+  /// Source: https://dev.paytr.com/direkt-api/bin-sorgulama-servisi
+  String generateBinToken({required String binNumber}) =>
+      _hmacBase64('$binNumber$merchantId$merchantSalt');
+
   /// Taksit oranları sorgusu için token oluştur
   String generateInstallmentToken({required String requestId}) {
     final hashString = '$merchantId$requestId';
     return _generateToken(hashString);
   }
+
+  /// Calculates the callback (notification URL) hash:
+  /// `base64(HMAC_SHA256(merchant_oid + merchant_salt + status +
+  /// total_amount, merchant_key))`. The salt is part of the message here, so
+  /// it is not appended again.
+  ///
+  /// Source: https://dev.paytr.com/iframe-api/iframe-api-2-adim
+  String calculateCallbackHash({
+    required String merchantOid,
+    required String status,
+    required String totalAmount,
+  }) => _hmacBase64('$merchantOid$merchantSalt$status$totalAmount');
 
   /// Callback hash doğrulama
   ///
@@ -138,13 +157,10 @@ class PayTRAuth {
     required String receivedHash,
   }) {
     if (receivedHash.isEmpty) return false;
-    // Formula (PayTR iFrame API, step 2 - notification URL):
-    // base64(HMAC_SHA256(merchant_oid + merchant_salt + status + total_amount,
-    //                    merchant_key))
-    // Source: https://dev.paytr.com/iframe-api/iframe-api-2-adim
-    // The salt is part of the message here, so it must not be appended again.
-    final calculatedHash = _hmacBase64(
-      '$merchantOid$merchantSalt$status$totalAmount',
+    final calculatedHash = calculateCallbackHash(
+      merchantOid: merchantOid,
+      status: status,
+      totalAmount: totalAmount,
     );
     // Use constant-time comparison to prevent timing attacks
     return SecurityUtils.constantTimeEquals(calculatedHash, receivedHash);

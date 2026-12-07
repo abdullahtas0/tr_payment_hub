@@ -117,6 +117,26 @@ class SipayAuth {
     return _generateHmacSha256(hashString);
   }
 
+  /// Calculates the Hash v2 callback hash:
+  /// `hex(HMAC_SHA256(app_secret,
+  /// payment_status|total|invoice_id|order_id|currency_code))`.
+  /// Values are signed exactly as received; a missing value is "".
+  ///
+  /// Source: https://apidocs.sipay.com.tr/hash-validation-2106880m0
+  String calculateCallbackHash({
+    required String paymentStatus,
+    required String total,
+    required String invoiceId,
+    required String orderId,
+    required String currencyCode,
+  }) => Hmac(sha256, utf8.encode(appSecret))
+      .convert(
+        utf8.encode(
+          [paymentStatus, total, invoiceId, orderId, currencyCode].join('|'),
+        ),
+      )
+      .toString();
+
   /// Callback hash doğrulama
   ///
   /// Uses constant-time comparison to prevent timing attacks.
@@ -131,21 +151,13 @@ class SipayAuth {
     required String receivedHash,
   }) {
     if (receivedHash.isEmpty) return false;
-    // Hash v2: hex(HMAC_SHA256(app_secret,
-    //   payment_status|total|invoice_id|order_id|currency_code))
-    // Values are signed exactly as received; a missing value is "".
-    // Source: https://apidocs.sipay.com.tr/hash-validation-2106880m0
-    final message = [
-      paymentStatus,
-      total,
-      invoiceId,
-      orderId,
-      currencyCode,
-    ].join('|');
-    final calculated = Hmac(
-      sha256,
-      utf8.encode(appSecret),
-    ).convert(utf8.encode(message)).toString();
+    final calculated = calculateCallbackHash(
+      paymentStatus: paymentStatus,
+      total: total,
+      invoiceId: invoiceId,
+      orderId: orderId,
+      currencyCode: currencyCode,
+    );
     // Use constant-time comparison to prevent timing attacks
     return SecurityUtils.constantTimeEquals(
       calculated,

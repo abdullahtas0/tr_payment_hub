@@ -51,6 +51,10 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
 - `PaymentProvider.capabilities` (`ProviderCapabilities`, `Capability`,
   `Support`) and a generated README capability matrix
   (`tool/gen_capability_matrix.dart`).
+- Known-answer tests for every iyzico, PayTR and Sipay formula
+  (`test/kat_test.dart`) with sources in `docs/provider-sources.md`.
+- `IyzicoAuth.calculateWebhookSignatureV3`, `PayTRAuth.generateBinToken`,
+  `PayTRAuth.calculateCallbackHash` and `SipayAuth.calculateCallbackHash`.
 - `idempotencyKey` on `PaymentRequest` and `RefundRequest` (a UUID v4 is
   generated when omitted), `generateUuidV4()` and `RequestSafety`.
 

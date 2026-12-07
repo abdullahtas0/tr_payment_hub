@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:crypto/crypto.dart';
+import 'package:meta/meta.dart';
 
 import '../../utils/security_utils.dart';
 
@@ -64,6 +66,10 @@ class IyzicoAuth {
   ///
   /// [uriPath] - The API endpoint path (e.g., `/payment/auth`)
   /// [requestBody] - The JSON-encoded request body
+  /// [randomKey] - Fixed random key; only for known-answer tests. A fresh
+  /// random key is generated when omitted.
+  ///
+  /// Source: https://docs.iyzico.com/en/getting-started/preliminaries/authentication/hmacsha256-auth
   ///
   /// Returns the complete Authorization header value including the
   /// `IYZWSv2` prefix, ready to be used in HTTP headers.
@@ -77,9 +83,13 @@ class IyzicoAuth {
   /// );
   /// // Returns: "IYZWSv2 YXBpS2V5OnNhbmRib3gtLi4u..."
   /// ```
-  String generateAuthorizationHeader(String uriPath, String requestBody) {
+  String generateAuthorizationHeader(
+    String uriPath,
+    String requestBody, {
+    @visibleForTesting String? randomKey,
+  }) {
     // 1. Random key oluştur
-    _lastRandomKey = _generateRandomKey();
+    _lastRandomKey = randomKey ?? _generateRandomKey();
 
     // 2. Payload: randomKey + uriPath + requestBody
     final payload = '$_lastRandomKey$uriPath$requestBody';
@@ -108,6 +118,26 @@ class IyzicoAuth {
   /// Source: https://docs.iyzico.com/en/advanced/response-signature-validation
   String calculateResponseSignature(List<String> params) =>
       _calculateHmacSignature(params.join(':'));
+
+  /// Calculates the `X-IYZ-SIGNATURE-V3` webhook signature.
+  ///
+  /// `hex(HMAC_SHA256(secretKey, secretKey + iyziEventType + paymentId +
+  /// paymentConversationId + status))` for direct (API) payments, and with
+  /// `token` inserted after the payment id for hosted payments (Checkout
+  /// Form, Pay with iyzico): `secretKey + iyziEventType + iyziPaymentId +
+  /// token + paymentConversationId + status`.
+  ///
+  /// Source: https://docs.iyzico.com/en/advanced/webhook
+  String calculateWebhookSignatureV3({
+    required String iyziEventType,
+    required String paymentId,
+    required String paymentConversationId,
+    required String status,
+    String? token,
+  }) => _calculateHmacSignature(
+    '$secretKey$iyziEventType$paymentId${token ?? ''}'
+    '$paymentConversationId$status',
+  );
 
   /// Verifies the `signature` posted to the 3DS callback URL.
   ///
