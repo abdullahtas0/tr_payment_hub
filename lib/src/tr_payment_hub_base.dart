@@ -92,6 +92,7 @@ class TrPaymentHub {
   /// await provider.initializeWithProvider(ProviderType.iyzico);
   /// final result = await provider.createPayment(request);
   /// ```
+  @Deprecated('Use TrCheckout + TrPaymentServer; removed in 5.0')
   static ProxyPaymentProvider createProxy({
     required String baseUrl,
     ProviderType? provider,

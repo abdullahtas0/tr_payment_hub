@@ -123,7 +123,7 @@ void main() {
       });
 
       provider = ProxyPaymentProvider(
-        config: const ProxyConfig(baseUrl: 'https://api.test.com/payment'),
+        config: ProxyConfig(baseUrl: 'https://api.test.com/payment'),
         httpClient: mockHttpClient,
       );
     });
@@ -231,7 +231,7 @@ void main() {
       );
 
       final errorProvider = ProxyPaymentProvider(
-        config: const ProxyConfig(baseUrl: 'https://api.test.com/payment'),
+        config: ProxyConfig(baseUrl: 'https://api.test.com/payment'),
         httpClient: errorClient,
       );
 
@@ -249,7 +249,7 @@ void main() {
       );
     });
 
-    test('should retry on network error', () async {
+    test('retries a GET (status query) on network errors', () async {
       var callCount = 0;
 
       final retryClient = MockClient((request) async {
@@ -257,29 +257,83 @@ void main() {
         if (callCount < 3) {
           throw http.ClientException('Network error');
         }
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'transactionId': 'TXN_RETRY',
-            'amount': 100.0,
-          }),
-          200,
-        );
+        return http.Response(jsonEncode({'status': 'succeeded'}), 200);
       });
 
       final retryProvider = ProxyPaymentProvider(
-        config: const ProxyConfig(
+        config: ProxyConfig(
           baseUrl: 'https://api.test.com/payment',
-          retryDelay: Duration(milliseconds: 10),
+          retryDelay: const Duration(milliseconds: 10),
         ),
         httpClient: retryClient,
       );
 
       await retryProvider.initializeWithProvider(ProviderType.iyzico);
-      final result = await retryProvider.createPayment(_createTestRequest());
+      final status = await retryProvider.getPaymentStatus('TXN_RETRY');
 
-      expect(result.transactionId, 'TXN_RETRY');
+      expect(status, PaymentStatus.succeeded);
       expect(callCount, 3);
+    });
+
+    test('never retries a payment; the outcome is unknown', () async {
+      var callCount = 0;
+      final failing = MockClient((request) async {
+        callCount++;
+        throw http.ClientException('Network error');
+      });
+      final p = ProxyPaymentProvider(
+        config: ProxyConfig(
+          baseUrl: 'https://api.test.com/payment',
+          retryDelay: const Duration(milliseconds: 10),
+        ),
+        httpClient: failing,
+      );
+      await p.initializeWithProvider(ProviderType.iyzico);
+
+      for (final call in <Future<Object?> Function()>[
+        () => p.createPayment(_createTestRequest()),
+        () => p.init3DSPayment(_createTestRequest()),
+        () => p.refund(
+          const RefundRequest(
+            transactionId: 'T1',
+            total: Money.minor(100, Currency.tryLira),
+          ),
+        ),
+      ]) {
+        callCount = 0;
+        await expectLater(
+          call(),
+          throwsA(
+            isA<PaymentNetworkException>().having(
+              (e) => e.paymentStatus,
+              'paymentStatus',
+              PaymentStatus.unknown,
+            ),
+          ),
+        );
+        expect(callCount, 1);
+      }
+    });
+
+    test('POST calls send the request idempotency key', () async {
+      final keys = <String?>[];
+      final client = MockClient((request) async {
+        keys.add(request.headers['Idempotency-Key']);
+        return http.Response(
+          jsonEncode({'success': true, 'transactionId': 'T', 'amount': 1.0}),
+          200,
+        );
+      });
+      final p = ProxyPaymentProvider(
+        config: ProxyConfig(baseUrl: 'https://api.test.com/payment'),
+        httpClient: client,
+      );
+      await p.initializeWithProvider(ProviderType.iyzico);
+      final request = _createTestRequest().copyWith(idempotencyKey: 'idem-42');
+      await p.createPayment(request);
+      await p.createPayment(_createTestRequest());
+      expect(keys.first, 'idem-42');
+      expect(keys.last, matches(RegExp(r'^[0-9a-f-]{36}$')));
     });
 
     test('should include auth token in headers', () async {
@@ -298,7 +352,7 @@ void main() {
       });
 
       final authProvider = ProxyPaymentProvider(
-        config: const ProxyConfig(
+        config: ProxyConfig(
           baseUrl: 'https://api.test.com/payment',
           authToken: 'my_jwt_token',
         ),
@@ -313,7 +367,7 @@ void main() {
 
     test('should validate config on initialization', () async {
       final invalidProvider = ProxyPaymentProvider(
-        config: const ProxyConfig(baseUrl: ''),
+        config: ProxyConfig(baseUrl: ''),
       );
 
       expect(
@@ -325,23 +379,42 @@ void main() {
 
   group('ProxyConfig', () {
     test('should validate baseUrl', () {
+      expect(ProxyConfig(baseUrl: 'https://api.test.com').validate(), true);
+      expect(ProxyConfig(baseUrl: 'http://localhost:3000').validate(), true);
+      expect(ProxyConfig(baseUrl: '').validate(), false);
+      expect(ProxyConfig(baseUrl: 'invalid-url').validate(), false);
+    });
+
+    test('rejects plain http:// unless allowInsecure', () {
       expect(
-        const ProxyConfig(baseUrl: 'https://api.test.com').validate(),
-        true,
+        () => ProxyConfig(baseUrl: 'http://shop.com'),
+        throwsA(isA<ArgumentError>()),
       );
       expect(
-        const ProxyConfig(baseUrl: 'http://localhost:3000').validate(),
-        true,
+        ProxyConfig(baseUrl: 'http://shop.com', allowInsecure: true).baseUrl,
+        'http://shop.com',
       );
-      expect(const ProxyConfig(baseUrl: '').validate(), false);
-      expect(const ProxyConfig(baseUrl: 'invalid-url').validate(), false);
+      for (final local in [
+        'http://localhost:8080/pay',
+        'http://127.0.0.1:8080',
+        'http://10.0.2.2:8080',
+        'http://[::1]:8080',
+      ]) {
+        expect(ProxyConfig(baseUrl: local).validate(), isTrue, reason: local);
+      }
+      expect(
+        () => ProxyConfig(
+          baseUrl: 'https://shop.com',
+        ).copyWith(baseUrl: 'http://shop.com'),
+        throwsA(isA<ArgumentError>()),
+      );
     });
 
     test('should merge headers', () {
-      const config = ProxyConfig(
+      final config = ProxyConfig(
         baseUrl: 'https://api.test.com',
         authToken: 'token123',
-        headers: {'X-Custom': 'value'},
+        headers: const {'X-Custom': 'value'},
       );
 
       expect(config.allHeaders['Authorization'], 'Bearer token123');
@@ -350,7 +423,7 @@ void main() {
     });
 
     test('should support copyWith', () {
-      const original = ProxyConfig(
+      final original = ProxyConfig(
         baseUrl: 'https://api.test.com',
         authToken: 'old_token',
       );

@@ -240,7 +240,7 @@ void main() async {
   print('');
 
   // Proxy config örneği
-  const proxyConfig = ProxyConfig(
+  final proxyConfig = ProxyConfig(
     baseUrl: 'https://api.example.com/payment',
     authToken: 'example_token',
     timeout: Duration(seconds: 30),

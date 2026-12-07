@@ -63,6 +63,13 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   and basket item prices are line totals; conversation ids are UUID v4;
   card deletion is an HTTP DELETE.
 - `NetworkClient.delete` takes an optional `body`.
+- `ProxyPaymentProvider` and `TrPaymentHub.createProxy` are deprecated
+  (removed in 5.0); use the hosted checkout protocol (`TrPaymentServer`).
+  `ProxyConfig` is no longer `const` and throws `ArgumentError` for a plain
+  `http://` base URL unless `allowInsecure: true` (`localhost`,
+  `127.0.0.1`, `::1` and `10.0.2.2` are exempt). Proxy POST calls are
+  never retried and send an `Idempotency-Key` header (the request's
+  `idempotencyKey` for create, 3DS init and refund).
 - `PaymentMockClient.iyzico` requires `secretKey` and signs its responses.
 - iyzico code 10057 maps to a restricted-card decline (it was reported as a
   3DS failure) and 10034/10043 to an invalid transaction, as documented at

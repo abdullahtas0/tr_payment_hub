@@ -26,7 +26,11 @@ class ProxyConfig {
   ///
   /// [baseUrl] is required and should point to your backend's payment API.
   /// The provider will append endpoint paths to this URL.
-  const ProxyConfig({
+  ///
+  /// Throws [ArgumentError] for a plain `http://` [baseUrl] unless
+  /// [allowInsecure] is `true`. `localhost`, `127.0.0.1`, `::1` and the
+  /// Android emulator host `10.0.2.2` are exempt.
+  ProxyConfig({
     required this.baseUrl,
     this.defaultProvider,
     this.authToken,
@@ -34,7 +38,27 @@ class ProxyConfig {
     this.timeout = const Duration(seconds: 30),
     this.maxRetries = 3,
     this.retryDelay = const Duration(seconds: 1),
-  });
+    this.allowInsecure = false,
+  }) {
+    if (!allowInsecure && isInsecureUrl(baseUrl)) {
+      throw ArgumentError.value(
+        baseUrl,
+        'baseUrl',
+        'Plain http:// sends payment data unencrypted; use https:// '
+            '(or allowInsecure: true for a test network)',
+      );
+    }
+  }
+
+  /// Hosts that may use plain `http://` without [allowInsecure].
+  static const localHosts = {'localhost', '127.0.0.1', '::1', '10.0.2.2'};
+
+  /// Whether [url] is a plain `http://` URL to a non-local host.
+  static bool isInsecureUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme.toLowerCase() != 'http') return false;
+    return !localHosts.contains(uri.host.toLowerCase());
+  }
 
   /// Backend API base URL.
   ///
@@ -71,17 +95,22 @@ class ProxyConfig {
   /// to account for 3DS redirects and bank processing.
   final Duration timeout;
 
-  /// Maximum number of retry attempts for failed requests.
+  /// Maximum number of retry attempts for failed read requests.
   ///
-  /// Only applies to network errors and timeouts.
-  /// Payment failures (e.g., declined cards) are not retried.
-  /// Defaults to 3.
+  /// Only applies to network errors and timeouts of GET requests. Calls
+  /// that move money (`/create`, `/3ds/init`, `/3ds/complete`, `/refund`,
+  /// `/cards/charge`) are never retried: a timeout there has an unknown
+  /// outcome. Defaults to 3.
   final int maxRetries;
 
   /// Delay between retry attempts.
   ///
   /// Defaults to 1 second. Uses simple fixed delay (not exponential backoff).
   final Duration retryDelay;
+
+  /// Allows a plain `http://` [baseUrl] to a non-local host. Only for test
+  /// networks; never in production.
+  final bool allowInsecure;
 
   /// Returns all HTTP headers to include in requests.
   ///
@@ -139,6 +168,7 @@ class ProxyConfig {
     Duration? timeout,
     int? maxRetries,
     Duration? retryDelay,
+    bool? allowInsecure,
   }) => ProxyConfig(
     baseUrl: baseUrl ?? this.baseUrl,
     defaultProvider: defaultProvider ?? this.defaultProvider,
@@ -147,6 +177,7 @@ class ProxyConfig {
     timeout: timeout ?? this.timeout,
     maxRetries: maxRetries ?? this.maxRetries,
     retryDelay: retryDelay ?? this.retryDelay,
+    allowInsecure: allowInsecure ?? this.allowInsecure,
   );
 
   @override
@@ -159,7 +190,8 @@ class ProxyConfig {
           authToken == other.authToken &&
           timeout == other.timeout &&
           maxRetries == other.maxRetries &&
-          retryDelay == other.retryDelay;
+          retryDelay == other.retryDelay &&
+          allowInsecure == other.allowInsecure;
 
   @override
   int get hashCode => Object.hash(
@@ -169,6 +201,7 @@ class ProxyConfig {
     timeout,
     maxRetries,
     retryDelay,
+    allowInsecure,
   );
 
   @override

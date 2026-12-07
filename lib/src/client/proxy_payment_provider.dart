@@ -15,6 +15,7 @@ import '../core/models/refund_request.dart';
 import '../core/models/saved_card.dart';
 import '../core/models/three_ds_result.dart';
 import '../core/network/http_network_client.dart';
+import '../core/network/idempotency.dart';
 import '../core/network/network_client.dart';
 import '../core/payment_provider.dart';
 import 'proxy_config.dart';
@@ -64,12 +65,22 @@ import 'proxy_config.dart';
 /// | GET | /cards | List saved cards |
 /// | POST | /cards/charge | Charge saved card |
 /// | DELETE | /cards/{token} | Delete saved card |
+///
+/// POST calls carry an `Idempotency-Key` header and are never retried; only
+/// GET and DELETE calls are retried on network errors.
+///
+/// Deprecated: the proxy mode sends card data through the app and leaves
+/// callback verification to each backend. Use the hosted checkout protocol
+/// (`TrCheckout` in `tr_payment_hub_flutter` with `TrPaymentServer` from
+/// `package:tr_payment_hub/server.dart`) instead.
+@Deprecated('Use TrCheckout + TrPaymentServer; removed in 5.0')
 class ProxyPaymentProvider implements PaymentProvider {
   /// Creates a new [ProxyPaymentProvider] instance.
   ///
   /// [config] - Proxy configuration (baseUrl, auth token, etc.)
   /// [networkClient] - Optional custom network client (Dio, etc.)
   /// [httpClient] - Legacy: Optional http.Client for testing
+  @Deprecated('Use TrCheckout + TrPaymentServer; removed in 5.0')
   ProxyPaymentProvider({
     required ProxyConfig config,
     NetworkClient? networkClient,
@@ -169,7 +180,7 @@ class ProxyPaymentProvider implements PaymentProvider {
     final response = await _post('/create', {
       'provider': _providerType?.name,
       ...request.toJson(),
-    });
+    }, idempotencyKey: request.effectiveIdempotencyKey);
 
     return PaymentResult.fromJson(response);
   }
@@ -181,7 +192,7 @@ class ProxyPaymentProvider implements PaymentProvider {
     final response = await _post('/3ds/init', {
       'provider': _providerType?.name,
       ...request.toJson(),
-    });
+    }, idempotencyKey: request.effectiveIdempotencyKey);
 
     return ThreeDSInitResult.fromJson(response);
   }
@@ -225,7 +236,7 @@ class ProxyPaymentProvider implements PaymentProvider {
     final response = await _post('/refund', {
       'provider': _providerType?.name,
       ...request.toJson(),
-    });
+    }, idempotencyKey: request.effectiveIdempotencyKey);
 
     return RefundResult.fromJson(response);
   }
@@ -318,10 +329,19 @@ class ProxyPaymentProvider implements PaymentProvider {
     }
   }
 
+  /// POSTs are never retried: they may move money, and a lost response
+  /// does not mean the backend did nothing.
   Future<Map<String, dynamic>> _post(
     String endpoint,
-    Map<String, dynamic> body,
-  ) async => _request('POST', endpoint, body: body);
+    Map<String, dynamic> body, {
+    String? idempotencyKey,
+  }) async => _request(
+    'POST',
+    endpoint,
+    body: body,
+    maxRetries: 0,
+    headers: {'Idempotency-Key': idempotencyKey ?? generateUuidV4()},
+  );
 
   Future<Map<String, dynamic>> _get(
     String endpoint,
@@ -338,7 +358,11 @@ class ProxyPaymentProvider implements PaymentProvider {
     String endpoint, {
     Map<String, dynamic>? body,
     Map<String, String>? queryParams,
+    int? maxRetries,
+    Map<String, String> headers = const {},
   }) async {
+    final retries = maxRetries ?? _config.maxRetries;
+    final allHeaders = {..._config.allHeaders, ...headers};
     var url = '${_config.baseUrl}$endpoint';
 
     if (queryParams != null && queryParams.isNotEmpty) {
@@ -356,20 +380,20 @@ class ProxyPaymentProvider implements PaymentProvider {
           case 'POST':
             response = await _networkClient!.post(
               url,
-              headers: _config.allHeaders,
+              headers: allHeaders,
               body: jsonEncode(body),
               timeout: _config.timeout,
             );
           case 'GET':
             response = await _networkClient!.get(
               url,
-              headers: _config.allHeaders,
+              headers: allHeaders,
               timeout: _config.timeout,
             );
           case 'DELETE':
             response = await _networkClient!.delete(
               url,
-              headers: _config.allHeaders,
+              headers: allHeaders,
               timeout: _config.timeout,
             );
           default:
@@ -382,13 +406,13 @@ class ProxyPaymentProvider implements PaymentProvider {
         return _handleResponse(response);
       } on NetworkException catch (e) {
         if (e.message.contains('timeout') || e.message.contains('Timeout')) {
-          if (retryCount >= _config.maxRetries) {
+          if (retryCount >= retries) {
             throw PaymentException.timeout(provider: _providerType);
           }
           retryCount++;
           await Future<void>.delayed(_config.retryDelay);
         } else {
-          if (retryCount >= _config.maxRetries) {
+          if (retryCount >= retries) {
             throw PaymentException.networkError(
               providerMessage: e.message,
               provider: _providerType,
