@@ -145,6 +145,10 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   the emulator. `example/main.dart` runs a complete hosted payment
   against the emulator.
 
+### Removed
+- `backend-examples/` (Node.js Express and Python FastAPI proxy
+  backends). They remain at the `release-v3.2.1` tag; see MIGRATION.md.
+
 ## [3.2.1] - 2026-12-07
 
 Security release. All 3.x users should upgrade. No public API was removed.

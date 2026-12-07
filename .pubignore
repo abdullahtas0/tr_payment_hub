@@ -1,6 +1,5 @@
 build/
 scripts/
-backend-examples/**/node_modules
 docs/
 coverage/
 /packages/
