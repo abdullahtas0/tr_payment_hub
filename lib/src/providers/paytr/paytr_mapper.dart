@@ -93,7 +93,7 @@ class PayTRMapper {
             : request.card.expireYear,
         'cvv': request.card.cvc,
         'paytr_token': paytrToken,
-        'debug_on': '1',
+        'debug_on': testMode ? '1' : '0',
       };
 
   /// iFrame token isteği için map
@@ -125,7 +125,7 @@ class PayTRMapper {
         'no_installment': request.installment == 1 ? '1' : '0',
         'max_installment': maxInstallment.toString(),
         'paytr_token': paytrToken,
-        'debug_on': '1',
+        'debug_on': testMode ? '1' : '0',
       };
 
   /// Refund isteği
@@ -138,7 +138,7 @@ class PayTRMapper {
       {
         'merchant_id': merchantId,
         'merchant_oid': merchantOid,
-        'return_amount': _formatAmount(amount),
+        'return_amount': formatDecimalAmount(amount),
         'paytr_token': paytrToken,
       };
 
@@ -252,6 +252,17 @@ class PayTRMapper {
 
   static String _formatAmount(double amount) =>
       (amount * 100).round().toString();
+
+  /// Formats [amount] as a decimal string with a dot and two fraction
+  /// digits (e.g. `1.5` -> `"1.50"`), as required by the PayTR refund API.
+  ///
+  /// Source: https://dev.paytr.com/en/iade-api
+  static String formatDecimalAmount(double amount) {
+    final minor = (amount * 100).round();
+    final major = minor ~/ 100;
+    final fraction = (minor % 100).toString().padLeft(2, '0');
+    return '$major.$fraction';
+  }
 
   static String _encodeBasket(List<BasketItem> items) {
     final basketArray = items

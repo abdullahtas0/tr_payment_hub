@@ -205,16 +205,15 @@ class PayTRProvider implements PaymentProvider {
       if (response['status'] == 'success') {
         _addPendingPayment(merchantOid, request);
         stopwatch.stop();
-        _recordMetric(
-          MetricNames.paymentSuccess,
-          value: request.amount,
-          duration: stopwatch.elapsed,
-        );
 
+        // The request was accepted but the payment is only final once the
+        // signed notification (callback) arrives. Never report success here.
         return PaymentResult(
-          isSuccess: true,
+          isSuccess: false,
           transactionId: merchantOid,
           amount: request.amount,
+          errorCode: 'pending',
+          errorMessage: 'Payment pending: awaiting the signed PayTR callback',
           rawResponse: response,
         );
       } else {
@@ -263,7 +262,9 @@ class PayTRProvider implements PaymentProvider {
     final currency = _mapCurrency(request.currency);
     final noInstallment = request.installment == 1 ? '1' : '0';
     const maxInstallment = '12';
-    const testMode = '1'; // Sandbox
+    // test_mode/debug_on follow the configured environment; never hard-coded.
+    // https://dev.paytr.com/en/iframe-api/iframe-api-1-adim
+    final testMode = _config.isSandbox ? '1' : '0';
 
     // Token için hash string oluştur
     final token = _auth.generateIframeToken(
@@ -424,9 +425,11 @@ class PayTRProvider implements PaymentProvider {
     _recordMetric(MetricNames.refundAttempt);
     final stopwatch = Stopwatch()..start();
 
+    // Refund API expects a decimal amount with a dot, e.g. "10.25".
+    // https://dev.paytr.com/en/iade-api
     final token = _auth.generateRefundToken(
       merchantOid: request.transactionId,
-      returnAmount: _formatAmount(request.amount),
+      returnAmount: PayTRMapper.formatDecimalAmount(request.amount),
     );
 
     final body = PayTRMapper.toRefundRequest(
@@ -534,12 +537,9 @@ class PayTRProvider implements PaymentProvider {
       paytrToken: token,
     );
 
-    try {
-      final response = await _postForm(PayTREndpoints.statusQuery, body);
-      return PayTRMapper.fromStatusResponse(response);
-    } catch (e) {
-      return PaymentStatus.failed;
-    }
+    // Errors are not swallowed: an unknown status must never look "failed".
+    final response = await _postForm(PayTREndpoints.statusQuery, body);
+    return PayTRMapper.fromStatusResponse(response);
   }
 
   // ============================================
@@ -740,11 +740,22 @@ class PayTRProvider implements PaymentProvider {
       );
 
       if (response.isSuccess) {
+        Object? decoded;
         try {
-          return jsonDecode(response.body) as Map<String, dynamic>;
-        } catch (_) {
-          return {'status': 'success', 'raw': response.body};
+          decoded = jsonDecode(response.body);
+        } on FormatException {
+          decoded = null;
         }
+        if (decoded is! Map<String, dynamic> || decoded['status'] == null) {
+          // Never treat an unexpected body (HTML error page, empty body, ...)
+          // as a successful response.
+          throw const PaymentException(
+            code: 'invalid_response',
+            message: 'PayTR returned an unexpected (non-JSON) response',
+            provider: ProviderType.paytr,
+          );
+        }
+        return decoded;
       } else {
         throw PaymentException.networkError(
           providerMessage: 'HTTP ${response.statusCode}: ${response.body}',

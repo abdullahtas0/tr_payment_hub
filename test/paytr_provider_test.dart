@@ -482,6 +482,111 @@ void main() {
     });
   });
 
+  group('PayTR request flags and responses (3.2.1)', () {
+    late _RecordingClient client;
+    late PayTRProvider provider;
+
+    Future<void> init({required bool sandbox}) async {
+      provider = PayTRProvider(networkClient: client);
+      await provider.initialize(
+        PayTRConfig(
+          merchantId: '123456',
+          apiKey: 'test-merchant-key',
+          secretKey: 'test-merchant-salt',
+          successUrl: 'https://example.com/success',
+          failUrl: 'https://example.com/fail',
+          callbackUrl: 'https://example.com/callback',
+          isSandbox: sandbox,
+        ),
+      );
+    }
+
+    setUp(() {
+      client = _RecordingClient('{"status":"success","token":"abc"}');
+    });
+
+    tearDown(() => provider.dispose());
+
+    test('iFrame request sends test_mode=0 and debug_on=0 in live mode',
+        () async {
+      await init(sandbox: false);
+      final result = await provider.init3DSPayment(_createTestRequest());
+      expect(client.lastFields!['test_mode'], '0');
+      expect(client.lastFields!['debug_on'], '0');
+      expect(result.status, ThreeDSStatus.pending);
+    });
+
+    test('iFrame request sends test_mode=1 in sandbox mode', () async {
+      await init(sandbox: true);
+      await provider.init3DSPayment(_createTestRequest());
+      expect(client.lastFields!['test_mode'], '1');
+    });
+
+    test('direct request sends debug_on=0 in live mode', () async {
+      client = _RecordingClient('{"status":"success"}');
+      await init(sandbox: false);
+      await provider.createPayment(_createTestRequest());
+      expect(client.lastFields!['debug_on'], '0');
+      expect(client.lastFields!['test_mode'], '0');
+    });
+
+    test('direct request is pending, not success, until the callback',
+        () async {
+      client = _RecordingClient('{"status":"success"}');
+      await init(sandbox: true);
+      final result = await provider.createPayment(_createTestRequest());
+      expect(result.isSuccess, isFalse);
+      expect(result.errorCode, 'pending');
+    });
+
+    test('HTML body with HTTP 200 throws invalid_response', () async {
+      client = _RecordingClient('<html><body>Bakım</body></html>');
+      await init(sandbox: true);
+      await expectLater(
+        provider.refund(
+          const RefundRequest(transactionId: 'SP1', amount: 1.5),
+        ),
+        throwsA(
+          isA<PaymentException>()
+              .having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('JSON without status throws invalid_response', () async {
+      client = _RecordingClient('{"foo":"bar"}');
+      await init(sandbox: true);
+      await expectLater(
+        provider.getPaymentStatus('SP1'),
+        throwsA(
+          isA<PaymentException>()
+              .having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('refund sends return_amount as decimal with a dot', () async {
+      client = _RecordingClient(
+        '{"status":"success","merchant_oid":"SP1","return_amount":"1.50"}',
+      );
+      await init(sandbox: true);
+      await provider.refund(
+        const RefundRequest(transactionId: 'SP1', amount: 1.5),
+      );
+      expect(client.lastFields!['return_amount'], '1.50');
+      // https://dev.paytr.com/en/iade-api :
+      // base64(HMAC_SHA256(merchant_id + merchant_oid + return_amount + salt))
+      expect(
+        client.lastFields!['paytr_token'],
+        PayTRAuth(
+          merchantId: '123456',
+          merchantKey: 'test-merchant-key',
+          merchantSalt: 'test-merchant-salt',
+        ).generateRefundToken(merchantOid: 'SP1', returnAmount: '1.50'),
+      );
+    });
+  });
+
   group('PayTRConfig', () {
     test('should return correct base URL', () {
       const config = PayTRConfig(
@@ -679,3 +784,58 @@ PaymentRequest _createTestRequest() => const PaymentRequest(
         ),
       ],
     );
+
+class _RecordingClient implements NetworkClient {
+  _RecordingClient(this.body);
+
+  final String body;
+  Map<String, String>? lastFields;
+
+  @override
+  Future<NetworkResponse> postForm(
+    String url, {
+    Map<String, String>? headers,
+    Map<String, String>? fields,
+    Duration? timeout,
+  }) async {
+    lastFields = fields;
+    return NetworkResponse.success(body);
+  }
+
+  @override
+  Future<NetworkResponse> get(
+    String url, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      NetworkResponse.success(body);
+
+  @override
+  Future<NetworkResponse> post(
+    String url, {
+    Map<String, String>? headers,
+    dynamic body,
+    Duration? timeout,
+  }) async =>
+      NetworkResponse.success(this.body);
+
+  @override
+  Future<NetworkResponse> put(
+    String url, {
+    Map<String, String>? headers,
+    dynamic body,
+    Duration? timeout,
+  }) async =>
+      NetworkResponse.success(this.body);
+
+  @override
+  Future<NetworkResponse> delete(
+    String url, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      NetworkResponse.success(body);
+
+  @override
+  void dispose() {}
+}
