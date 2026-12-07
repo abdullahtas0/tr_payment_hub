@@ -48,6 +48,10 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   `payment_status`. Installment rates are read from `oranlar`.
 - PayTR `createPayment` (Direct API, PCI DSS SAQ D) is `@experimental`;
   `merchant_oid` is derived from `orderId` (alphanumeric only).
+- Param and Sipay moved to `package:tr_payment_hub/experimental.dart`
+  (`ParamProvider`, `SipayProvider`, `ParamConfig`, `SipayConfig`). Their
+  fail-closed behaviour from 3.2.1 is unchanged; amounts are taken from
+  `Money`.
 - iyzico verifies the response `signature` of payment, 3DS, status,
   refund and Checkout Form calls and fails closed (`invalid_signature`).
 - iyzico requires a buyer identity: the fake `11111111111` identity number

@@ -32,7 +32,7 @@ class SipayMapper {
     'invoice_description': request.orderId,
     'name': request.buyer.name,
     'surname': request.buyer.surname,
-    'total': request.effectivePaidAmount.toStringAsFixed(2),
+    'total': request.effectivePaidTotal.toDecimalString(),
     'merchant_key': merchantKey,
     'hash_key': hashKey,
     'items': _mapBasketItems(request),
@@ -322,7 +322,7 @@ class SipayMapper {
           .map(
             (item) => {
               'name': item.name,
-              'price': item.price.toStringAsFixed(2),
+              'price': item.unitPrice.toDecimalString(),
               'quantity': item.quantity,
               'description': item.category,
             },

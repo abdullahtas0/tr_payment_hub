@@ -162,7 +162,7 @@ class ParamProvider implements PaymentProvider {
     final stopwatch = Stopwatch()..start();
 
     final orderId = _generateOrderId();
-    final amount = _formatAmount(request.effectivePaidAmount);
+    final amount = request.effectivePaidTotal.minor.toString();
     final hash = _auth.generatePaymentHash(amount: amount, orderId: orderId);
 
     final soapRequest = ParamMapper.toPaymentRequest(
@@ -198,7 +198,7 @@ class ParamProvider implements PaymentProvider {
 
       _recordMetric(
         MetricNames.paymentSuccess,
-        value: request.amount,
+        value: request.total.toDouble(),
         duration: stopwatch.elapsed,
       );
       return result;
@@ -242,7 +242,7 @@ class ParamProvider implements PaymentProvider {
     }
 
     final orderId = _generateOrderId();
-    final amount = _formatAmount(request.effectivePaidAmount);
+    final amount = request.effectivePaidTotal.minor.toString();
     final hash = _auth.generatePaymentHash(amount: amount, orderId: orderId);
 
     // Param callback URL'leri ayrı ayrı ister
@@ -358,7 +358,7 @@ class ParamProvider implements PaymentProvider {
 
     final soapRequest = ParamMapper.toRefundRequest(
       transactionId: request.transactionId,
-      amount: request.amount,
+      amount: request.total.toDouble(),
       clientCode: _config.merchantId,
       clientUsername: _config.apiKey,
       clientPassword: _config.secretKey,
@@ -377,7 +377,7 @@ class ParamProvider implements PaymentProvider {
       if (result.isSuccess) {
         _recordMetric(
           MetricNames.refundSuccess,
-          value: request.amount,
+          value: request.total.toDouble(),
           duration: stopwatch.elapsed,
         );
       } else {
@@ -585,10 +585,6 @@ class ParamProvider implements PaymentProvider {
 
   /// Generates a unique order ID using PaymentUtils
   String _generateOrderId() => PaymentUtils.generateOrderId(prefix: 'PARAM');
-
-  /// Formats amount to cents string using PaymentUtils
-  String _formatAmount(double amount) =>
-      PaymentUtils.amountToCentsString(amount);
 
   /// Uses shared PaymentUtils for default installment info
   InstallmentInfo _generateDefaultInstallmentInfo(

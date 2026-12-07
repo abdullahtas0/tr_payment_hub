@@ -188,6 +188,9 @@ final config = PayTRConfig(
   isSandbox: true,
 );
 
+// Param and Sipay are experimental:
+// import 'package:tr_payment_hub/experimental.dart';
+
 // Param Configuration
 final config = ParamConfig(
   merchantId: 'YOUR_CLIENT_CODE',

@@ -42,7 +42,7 @@ class ParamMapper {
     required String hash,
     required String orderId,
   }) {
-    final amount = _formatAmount(request.effectivePaidAmount);
+    final amount = request.effectivePaidTotal.minor.toString();
     final card = request.card;
     final buyer = request.buyer;
 
@@ -96,7 +96,7 @@ class ParamMapper {
     required String successUrl,
     required String failUrl,
   }) {
-    final amount = _formatAmount(request.effectivePaidAmount);
+    final amount = request.effectivePaidTotal.minor.toString();
     final card = request.card;
     final buyer = request.buyer;
 

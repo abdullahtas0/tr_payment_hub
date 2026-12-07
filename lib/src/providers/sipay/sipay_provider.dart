@@ -169,7 +169,7 @@ class SipayProvider implements PaymentProvider {
     final invoiceId = _generateInvoiceId();
     final hashKey = _auth.generatePaymentHash(
       invoiceId: invoiceId,
-      amount: request.effectivePaidAmount.toStringAsFixed(2),
+      amount: request.effectivePaidTotal.toDecimalString(),
       currency: _mapCurrency(request.currency),
     );
 
@@ -199,7 +199,7 @@ class SipayProvider implements PaymentProvider {
 
       _recordMetric(
         MetricNames.paymentSuccess,
-        value: request.amount,
+        value: request.total.toDouble(),
         duration: stopwatch.elapsed,
       );
       return result;
@@ -245,7 +245,7 @@ class SipayProvider implements PaymentProvider {
     final invoiceId = _generateInvoiceId();
     final hashKey = _auth.generatePaymentHash(
       invoiceId: invoiceId,
-      amount: request.effectivePaidAmount.toStringAsFixed(2),
+      amount: request.effectivePaidTotal.toDecimalString(),
       currency: _mapCurrency(request.currency),
     );
 
@@ -386,12 +386,12 @@ class SipayProvider implements PaymentProvider {
 
     final hashKey = _auth.generateRefundHash(
       invoiceId: request.transactionId,
-      amount: request.amount.toStringAsFixed(2),
+      amount: request.total.toDecimalString(),
     );
 
     final body = SipayMapper.toRefundRequest(
       invoiceId: request.transactionId,
-      amount: request.amount,
+      amount: request.total.toDouble(),
       merchantKey: _config.merchantKey,
       hashKey: hashKey,
     );
@@ -403,7 +403,7 @@ class SipayProvider implements PaymentProvider {
       if (result.isSuccess) {
         _recordMetric(
           MetricNames.refundSuccess,
-          value: request.amount,
+          value: request.total.toDouble(),
           duration: stopwatch.elapsed,
         );
       } else {

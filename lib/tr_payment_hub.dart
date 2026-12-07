@@ -130,7 +130,7 @@ export 'src/client/validators/card_validator.dart';
 export 'src/client/validators/request_validator.dart';
 // Core
 export 'src/core/capabilities.dart';
-export 'src/core/config.dart';
+export 'src/core/config.dart' hide ParamConfig, SipayConfig;
 export 'src/core/enums.dart';
 export 'src/core/exceptions/payment_exception.dart';
 export 'src/core/exceptions/validation_exception.dart';
@@ -164,9 +164,7 @@ export 'src/core/state/payment_state.dart';
 export 'src/core/utils/payment_utils.dart';
 // Providers
 export 'src/providers/iyzico/iyzico_provider.dart';
-export 'src/providers/param/param_provider.dart';
 export 'src/providers/paytr/paytr_provider.dart';
-export 'src/providers/sipay/sipay_provider.dart';
 // Testing
 export 'src/testing/fake_data.dart';
 export 'src/testing/mock_http_client.dart';
