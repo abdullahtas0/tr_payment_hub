@@ -236,19 +236,18 @@ class PaymentUtils {
   static InstallmentInfo generateDefaultInstallmentInfo(
     String binNumber,
     double amount,
-  ) =>
-      InstallmentInfo(
-        binNumber: binNumber,
-        price: amount,
-        cardType: CardType.creditCard,
-        cardAssociation: CardAssociation.visa,
-        cardFamily: 'Unknown',
-        bankName: 'Unknown',
-        bankCode: 0,
-        force3DS: true,
-        forceCVC: true,
-        options: generateDefaultInstallmentOptions(amount),
-      );
+  ) => InstallmentInfo(
+    binNumber: binNumber,
+    price: amount,
+    cardType: CardType.creditCard,
+    cardAssociation: CardAssociation.visa,
+    cardFamily: 'Unknown',
+    bankName: 'Unknown',
+    bankCode: 0,
+    force3DS: true,
+    forceCVC: true,
+    options: generateDefaultInstallmentOptions(amount),
+  );
 
   // ============================================
   // VALIDATION HELPERS

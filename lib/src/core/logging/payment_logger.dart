@@ -110,10 +110,7 @@ class PaymentLogger {
 
   /// Initialize with a simple print callback
   static void initializeWithPrint({LogLevel minLevel = LogLevel.info}) {
-    initialize(
-      logCallback: _defaultPrintCallback,
-      minLevel: minLevel,
-    );
+    initialize(logCallback: _defaultPrintCallback, minLevel: minLevel);
   }
 
   // ignore: avoid_print
@@ -176,8 +173,9 @@ class PaymentLogger {
     final sanitizedData = data != null ? LogSanitizer.sanitizeMap(data) : null;
 
     // Sanitize error message
-    final sanitizedError =
-        error != null ? LogSanitizer.sanitize(error.toString()) : null;
+    final sanitizedError = error != null
+        ? LogSanitizer.sanitize(error.toString())
+        : null;
 
     // Create log entry
     final entry = LogEntry(
@@ -201,11 +199,7 @@ class PaymentLogger {
   }) {
     info(
       'Payment started',
-      data: {
-        'provider': provider,
-        'orderId': orderId,
-        'amount': amount,
-      },
+      data: {'provider': provider, 'orderId': orderId, 'amount': amount},
     );
   }
 
@@ -252,11 +246,7 @@ class PaymentLogger {
   }) {
     info(
       '3DS event: $event',
-      data: {
-        'provider': provider,
-        'orderId': orderId,
-        ...?additionalData,
-      },
+      data: {'provider': provider, 'orderId': orderId, ...?additionalData},
     );
   }
 

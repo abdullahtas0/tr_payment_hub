@@ -107,9 +107,7 @@ void main() {
     test('CircuitBreakerOpenException should have remaining time', () async {
       final breaker = CircuitBreaker(
         name: 'test',
-        config: const CircuitBreakerConfig(
-          failureThreshold: 1,
-        ),
+        config: const CircuitBreakerConfig(failureThreshold: 1),
       );
 
       // Trigger open state

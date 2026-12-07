@@ -28,28 +28,40 @@ class LogSanitizer {
   static final _cardCleanPattern = RegExp(r'\s|-');
 
   /// Pattern for CVV in various formats
-  static final _cvvPattern =
-      RegExp(r'("?cvv"?\s*[:=]\s*"?)\d{3,4}("?)', caseSensitive: false);
+  static final _cvvPattern = RegExp(
+    r'("?cvv"?\s*[:=]\s*"?)\d{3,4}("?)',
+    caseSensitive: false,
+  );
 
   /// Pattern for CVC in various formats
-  static final _cvcPattern =
-      RegExp(r'("?cvc"?\s*[:=]\s*"?)\d{3,4}("?)', caseSensitive: false);
+  static final _cvcPattern = RegExp(
+    r'("?cvc"?\s*[:=]\s*"?)\d{3,4}("?)',
+    caseSensitive: false,
+  );
 
   /// Pattern for API keys
-  static final _apiKeyPattern =
-      RegExp(r'(api[_-]?key\s*[:=]\s*)[^\s,}"]+', caseSensitive: false);
+  static final _apiKeyPattern = RegExp(
+    r'(api[_-]?key\s*[:=]\s*)[^\s,}"]+',
+    caseSensitive: false,
+  );
 
   /// Pattern for secret keys
-  static final _secretKeyPattern =
-      RegExp(r'(secret[_-]?key\s*[:=]\s*)[^\s,}"]+', caseSensitive: false);
+  static final _secretKeyPattern = RegExp(
+    r'(secret[_-]?key\s*[:=]\s*)[^\s,}"]+',
+    caseSensitive: false,
+  );
 
   /// Pattern for tokens
-  static final _tokenPattern =
-      RegExp(r'(token\s*[:=]\s*)[^\s,}"]+', caseSensitive: false);
+  static final _tokenPattern = RegExp(
+    r'(token\s*[:=]\s*)[^\s,}"]+',
+    caseSensitive: false,
+  );
 
   /// Pattern for passwords
-  static final _passwordPattern =
-      RegExp(r'(password\s*[:=]\s*)[^\s,}"]+', caseSensitive: false);
+  static final _passwordPattern = RegExp(
+    r'(password\s*[:=]\s*)[^\s,}"]+',
+    caseSensitive: false,
+  );
 
   /// Card numbers written in groups separated by spaces or dashes
   /// (e.g. `4111 1111 1111 1111`, `4111-1111-1111-1111`).
@@ -142,26 +154,17 @@ class LogSanitizer {
 
     // Kart numarası maskeleme (13-19 haneli sayılar)
     // Pattern: 4 digit + 5-11 digit (middle) + 4 digit = 13-19 total
-    output = output.replaceAllMapped(
-      _cardNumberPattern,
-      (m) {
-        final middleLength = m[2]!.length;
-        final mask = 'X' * middleLength;
-        return '${m[1]}$mask${m[3]}';
-      },
-    );
+    output = output.replaceAllMapped(_cardNumberPattern, (m) {
+      final middleLength = m[2]!.length;
+      final mask = 'X' * middleLength;
+      return '${m[1]}$mask${m[3]}';
+    });
 
     // CVV maskeleme (cvv: 123, cvv=123, "cvv": "123" formatları)
-    output = output.replaceAllMapped(
-      _cvvPattern,
-      (m) => '${m[1]}***${m[2]}',
-    );
+    output = output.replaceAllMapped(_cvvPattern, (m) => '${m[1]}***${m[2]}');
 
     // CVC maskeleme
-    output = output.replaceAllMapped(
-      _cvcPattern,
-      (m) => '${m[1]}***${m[2]}',
-    );
+    output = output.replaceAllMapped(_cvcPattern, (m) => '${m[1]}***${m[2]}');
 
     // API key maskeleme
     output = output.replaceAllMapped(
@@ -232,8 +235,7 @@ class LogSanitizer {
   static Map<String, dynamic> sanitizeMap(
     Map<String, dynamic> data, {
     int maxDepth = _maxRecursionDepth,
-  }) =>
-      _sanitizeMapWithDepth(data, 0, maxDepth);
+  }) => _sanitizeMapWithDepth(data, 0, maxDepth);
 
   /// Internal recursive method with depth tracking.
   static Map<String, dynamic> _sanitizeMapWithDepth(
@@ -294,16 +296,15 @@ class LogSanitizer {
     List<dynamic> list,
     int currentDepth,
     int maxDepth,
-  ) =>
-      list.map((item) {
-        if ((item is Map || item is List) && currentDepth + 1 >= maxDepth) {
-          return '[TRUNCATED]';
-        }
-        if (item is Map<String, dynamic>) {
-          return _sanitizeMapWithDepth(item, currentDepth + 1, maxDepth);
-        } else if (item is List) {
-          return _sanitizeList(item, currentDepth + 1, maxDepth);
-        }
-        return item;
-      }).toList();
+  ) => list.map((item) {
+    if ((item is Map || item is List) && currentDepth + 1 >= maxDepth) {
+      return '[TRUNCATED]';
+    }
+    if (item is Map<String, dynamic>) {
+      return _sanitizeMapWithDepth(item, currentDepth + 1, maxDepth);
+    } else if (item is List) {
+      return _sanitizeList(item, currentDepth + 1, maxDepth);
+    }
+    return item;
+  }).toList();
 }

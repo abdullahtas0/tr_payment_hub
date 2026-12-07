@@ -135,11 +135,17 @@ class SipayAuth {
     //   payment_status|total|invoice_id|order_id|currency_code))
     // Values are signed exactly as received; a missing value is "".
     // Source: https://apidocs.sipay.com.tr/hash-validation-2106880m0
-    final message =
-        [paymentStatus, total, invoiceId, orderId, currencyCode].join('|');
-    final calculated = Hmac(sha256, utf8.encode(appSecret))
-        .convert(utf8.encode(message))
-        .toString();
+    final message = [
+      paymentStatus,
+      total,
+      invoiceId,
+      orderId,
+      currencyCode,
+    ].join('|');
+    final calculated = Hmac(
+      sha256,
+      utf8.encode(appSecret),
+    ).convert(utf8.encode(message)).toString();
     // Use constant-time comparison to prevent timing attacks
     return SecurityUtils.constantTimeEquals(
       calculated,

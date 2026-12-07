@@ -73,7 +73,8 @@ class CircuitBreakerOpenException implements Exception {
       'Try again in ${remainingTime.inSeconds} seconds.';
 
   /// User-friendly message
-  String get userFriendlyMessage => 'Servis geçici olarak kullanılamıyor. '
+  String get userFriendlyMessage =>
+      'Servis geçici olarak kullanılamıyor. '
       '${remainingTime.inSeconds} saniye sonra tekrar deneyin.';
 }
 
@@ -245,7 +246,8 @@ class CircuitBreaker {
   }
 
   @override
-  String toString() => 'CircuitBreaker(name: $name, state: $_state, '
+  String toString() =>
+      'CircuitBreaker(name: $name, state: $_state, '
       'failures: $_failureCount/${config.failureThreshold})';
 }
 
@@ -259,11 +261,10 @@ class CircuitBreakerManager {
   static CircuitBreaker getBreaker(
     String name, {
     CircuitBreakerConfig config = const CircuitBreakerConfig(),
-  }) =>
-      _breakers.putIfAbsent(
-        name,
-        () => CircuitBreaker(name: name, config: config),
-      );
+  }) => _breakers.putIfAbsent(
+    name,
+    () => CircuitBreaker(name: name, config: config),
+  );
 
   /// Get an existing circuit breaker
   static CircuitBreaker? get(String name) => _breakers[name];

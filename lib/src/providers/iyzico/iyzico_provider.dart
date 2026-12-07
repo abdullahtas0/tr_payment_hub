@@ -81,11 +81,11 @@ class IyzicoProvider implements PaymentProvider {
     ResilienceConfig? resilienceConfig,
     ResilienceCallback? onResilienceEvent,
     MetricsCollector? metricsCollector,
-  })  : _customNetworkClient = networkClient,
-        _customHttpClient = httpClient,
-        _resilienceConfig = resilienceConfig,
-        _onResilienceEvent = onResilienceEvent,
-        _metricsCollector = metricsCollector;
+  }) : _customNetworkClient = networkClient,
+       _customHttpClient = httpClient,
+       _resilienceConfig = resilienceConfig,
+       _onResilienceEvent = onResilienceEvent,
+       _metricsCollector = metricsCollector;
 
   final NetworkClient? _customNetworkClient;
   final http.Client? _customHttpClient;
@@ -243,7 +243,8 @@ class IyzicoProvider implements PaymentProvider {
     // successful mdStatus before the 3DS auth call is made.
     // https://docs.iyzico.com/en/advanced/response-signature-validation
     String field(String key) => callbackData?[key]?.toString() ?? '';
-    final signatureValid = callbackData != null &&
+    final signatureValid =
+        callbackData != null &&
         _auth.verifyCallbackSignature(
           conversationData: field('conversationData'),
           conversationId: field('conversationId'),
@@ -334,10 +335,7 @@ class IyzicoProvider implements PaymentProvider {
       final result = IyzicoMapper.fromRefundResponse(response);
 
       if (result.isSuccess) {
-        _recordMetric(
-          MetricNames.refundSuccess,
-          value: result.refundedAmount,
-        );
+        _recordMetric(MetricNames.refundSuccess, value: result.refundedAmount);
       } else {
         _recordMetric(
           MetricNames.refundFailed,

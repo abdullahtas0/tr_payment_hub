@@ -319,9 +319,7 @@ void main() {
     });
 
     test('should require callbackUrl for 3DS', () {
-      final request = _createValidRequest().copyWith(
-        use3DS: true,
-      );
+      final request = _createValidRequest().copyWith(use3DS: true);
 
       expect(request.validate, throwsA(isA<ValidationException>()));
     });
@@ -365,37 +363,25 @@ void main() {
 
   group('RefundRequest Validation', () {
     test('should validate valid refund request', () {
-      const request = RefundRequest(
-        transactionId: 'TX123456',
-        amount: 50,
-      );
+      const request = RefundRequest(transactionId: 'TX123456', amount: 50);
 
       request.validate();
     });
 
     test('should reject empty transaction ID', () {
-      const request = RefundRequest(
-        transactionId: '',
-        amount: 50,
-      );
+      const request = RefundRequest(transactionId: '', amount: 50);
 
       expect(() => request.validate(), throwsA(isA<ValidationException>()));
     });
 
     test('should reject negative amount', () {
-      const request = RefundRequest(
-        transactionId: 'TX123456',
-        amount: -50,
-      );
+      const request = RefundRequest(transactionId: 'TX123456', amount: -50);
 
       expect(() => request.validate(), throwsA(isA<ValidationException>()));
     });
 
     test('should reject zero amount', () {
-      const request = RefundRequest(
-        transactionId: 'TX123456',
-        amount: 0,
-      );
+      const request = RefundRequest(transactionId: 'TX123456', amount: 0);
 
       expect(() => request.validate(), throwsA(isA<ValidationException>()));
     });
@@ -403,33 +389,33 @@ void main() {
 }
 
 PaymentRequest _createValidRequest() => const PaymentRequest(
-      orderId: 'ORDER_123',
-      amount: 100,
-      card: CardInfo(
-        cardHolderName: 'John Doe',
-        cardNumber: '5528790000000008',
-        expireMonth: '12',
-        expireYear: '2030',
-        cvc: '123',
-      ),
-      buyer: BuyerInfo(
-        id: 'BUYER_1',
-        name: 'John',
-        surname: 'Doe',
-        email: 'john@example.com',
-        phone: '+905551234567',
-        ip: '127.0.0.1',
-        city: 'Istanbul',
-        country: 'Turkey',
-        address: 'Test Address',
-      ),
-      basketItems: [
-        BasketItem(
-          id: 'ITEM_1',
-          name: 'Test Product',
-          category: 'Test',
-          price: 100,
-          itemType: ItemType.physical,
-        ),
-      ],
-    );
+  orderId: 'ORDER_123',
+  amount: 100,
+  card: CardInfo(
+    cardHolderName: 'John Doe',
+    cardNumber: '5528790000000008',
+    expireMonth: '12',
+    expireYear: '2030',
+    cvc: '123',
+  ),
+  buyer: BuyerInfo(
+    id: 'BUYER_1',
+    name: 'John',
+    surname: 'Doe',
+    email: 'john@example.com',
+    phone: '+905551234567',
+    ip: '127.0.0.1',
+    city: 'Istanbul',
+    country: 'Turkey',
+    address: 'Test Address',
+  ),
+  basketItems: [
+    BasketItem(
+      id: 'ITEM_1',
+      name: 'Test Product',
+      category: 'Test',
+      price: 100,
+      itemType: ItemType.physical,
+    ),
+  ],
+);

@@ -13,24 +13,15 @@
 /// ```
 class ValidationException implements Exception {
   /// Creates a validation exception with the given errors
-  const ValidationException({
-    required this.errors,
-    this.field,
-  });
+  const ValidationException({required this.errors, this.field});
 
   /// Creates a validation exception with a single error
   factory ValidationException.single(String error, {String? field}) =>
-      ValidationException(
-        errors: [error],
-        field: field,
-      );
+      ValidationException(errors: [error], field: field);
 
   /// Creates a validation exception for an invalid field
   factory ValidationException.invalidField(String fieldName, String reason) =>
-      ValidationException(
-        errors: ['$fieldName: $reason'],
-        field: fieldName,
-      );
+      ValidationException(errors: ['$fieldName: $reason'], field: fieldName);
 
   /// List of validation error messages
   final List<String> errors;

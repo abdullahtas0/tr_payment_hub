@@ -83,11 +83,11 @@ class SipayProvider implements PaymentProvider {
     ResilienceConfig? resilienceConfig,
     ResilienceCallback? onResilienceEvent,
     MetricsCollector? metricsCollector,
-  })  : _customNetworkClient = networkClient,
-        _customHttpClient = httpClient,
-        _resilienceConfig = resilienceConfig,
-        _onResilienceEvent = onResilienceEvent,
-        _metricsCollector = metricsCollector;
+  }) : _customNetworkClient = networkClient,
+       _customHttpClient = httpClient,
+       _resilienceConfig = resilienceConfig,
+       _onResilienceEvent = onResilienceEvent,
+       _metricsCollector = metricsCollector;
 
   final NetworkClient? _customNetworkClient;
   final http.Client? _customHttpClient;
@@ -319,7 +319,8 @@ class SipayProvider implements PaymentProvider {
     final orderId = callbackData['order_id']?.toString() ?? '';
     final receivedHash = callbackData['hash_key']?.toString() ?? '';
 
-    final isValid = receivedHash.isNotEmpty &&
+    final isValid =
+        receivedHash.isNotEmpty &&
         _auth.verifyCallbackHash(
           paymentStatus: callbackData['payment_status']?.toString() ?? '',
           total: callbackData['total']?.toString() ?? '',
@@ -631,8 +632,9 @@ class SipayProvider implements PaymentProvider {
   String _generateInvoiceId() {
     final random = Random.secure();
     final randomBytes = List<int>.generate(8, (_) => random.nextInt(256));
-    final randomHex =
-        randomBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final randomHex = randomBytes
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
     return 'SIP${DateTime.now().millisecondsSinceEpoch}_$randomHex';
   }
 
@@ -649,8 +651,7 @@ class SipayProvider implements PaymentProvider {
   InstallmentInfo _generateDefaultInstallmentInfo(
     String binNumber,
     double amount,
-  ) =>
-      PaymentUtils.generateDefaultInstallmentInfo(binNumber, amount);
+  ) => PaymentUtils.generateDefaultInstallmentInfo(binNumber, amount);
 
   /// Token yenileme gerekli mi kontrol et
   bool _needsTokenRefresh() {
@@ -685,7 +686,8 @@ class SipayProvider implements PaymentProvider {
       if (response.isSuccess) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         final nested = data['data'];
-        _accessToken = (nested is Map ? nested['token']?.toString() : null) ??
+        _accessToken =
+            (nested is Map ? nested['token']?.toString() : null) ??
             data['token']?.toString();
         // Token genellikle 1 saat geçerli
         _tokenExpiry = DateTime.now().add(const Duration(hours: 1));

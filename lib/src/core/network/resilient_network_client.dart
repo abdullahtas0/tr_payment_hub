@@ -69,7 +69,8 @@ class ResilienceConfig {
   );
 
   @override
-  String toString() => 'ResilienceConfig('
+  String toString() =>
+      'ResilienceConfig('
       'retry: ${enableRetry ? retryConfig : "disabled"}, '
       'circuitBreaker: ${enableCircuitBreaker ? circuitBreakerConfig : "disabled"})';
 }
@@ -125,7 +126,8 @@ class ResilienceEvent {
   final Duration? delay;
 
   @override
-  String toString() => 'ResilienceEvent($type, circuit: $circuitName'
+  String toString() =>
+      'ResilienceEvent($type, circuit: $circuitName'
       '${attemptNumber != null ? ", attempt: $attemptNumber" : ""}'
       '${error != null ? ", error: $error" : ""})';
 }
@@ -173,10 +175,10 @@ class ResilientNetworkClient implements NetworkClient {
     required String circuitName,
     ResilienceConfig config = const ResilienceConfig(),
     ResilienceCallback? onEvent,
-  })  : _client = client,
-        _circuitName = circuitName,
-        _config = config,
-        _onEvent = onEvent {
+  }) : _client = client,
+       _circuitName = circuitName,
+       _config = config,
+       _onEvent = onEvent {
     if (_config.enableCircuitBreaker) {
       _circuitBreaker = CircuitBreaker(
         name: circuitName,
@@ -214,10 +216,9 @@ class ResilientNetworkClient implements NetworkClient {
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) =>
-      _executeWithResilience(
-        () => _client.get(url, headers: headers, timeout: timeout),
-      );
+  }) => _executeWithResilience(
+    () => _client.get(url, headers: headers, timeout: timeout),
+  );
 
   @override
   Future<NetworkResponse> post(
@@ -225,10 +226,9 @@ class ResilientNetworkClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) =>
-      _executeWithResilience(
-        () => _client.post(url, headers: headers, body: body, timeout: timeout),
-      );
+  }) => _executeWithResilience(
+    () => _client.post(url, headers: headers, body: body, timeout: timeout),
+  );
 
   @override
   Future<NetworkResponse> put(
@@ -236,20 +236,18 @@ class ResilientNetworkClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) =>
-      _executeWithResilience(
-        () => _client.put(url, headers: headers, body: body, timeout: timeout),
-      );
+  }) => _executeWithResilience(
+    () => _client.put(url, headers: headers, body: body, timeout: timeout),
+  );
 
   @override
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) =>
-      _executeWithResilience(
-        () => _client.delete(url, headers: headers, timeout: timeout),
-      );
+  }) => _executeWithResilience(
+    () => _client.delete(url, headers: headers, timeout: timeout),
+  );
 
   @override
   Future<NetworkResponse> postForm(
@@ -257,15 +255,14 @@ class ResilientNetworkClient implements NetworkClient {
     Map<String, String>? headers,
     Map<String, String>? fields,
     Duration? timeout,
-  }) =>
-      _executeWithResilience(
-        () => _client.postForm(
-          url,
-          headers: headers,
-          fields: fields,
-          timeout: timeout,
-        ),
-      );
+  }) => _executeWithResilience(
+    () => _client.postForm(
+      url,
+      headers: headers,
+      fields: fields,
+      timeout: timeout,
+    ),
+  );
 
   @override
   void dispose() {
@@ -391,11 +388,10 @@ extension ResilientNetworkClientExtension on NetworkClient {
     required String circuitName,
     ResilienceConfig config = const ResilienceConfig(),
     ResilienceCallback? onEvent,
-  }) =>
-      ResilientNetworkClient(
-        client: this,
-        circuitName: circuitName,
-        config: config,
-        onEvent: onEvent,
-      );
+  }) => ResilientNetworkClient(
+    client: this,
+    circuitName: circuitName,
+    config: config,
+    onEvent: onEvent,
+  );
 }

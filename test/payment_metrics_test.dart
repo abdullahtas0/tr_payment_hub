@@ -56,7 +56,9 @@ void main() {
     test('should have 3DS metrics', () {
       expect(MetricNames.threeDSInitAttempt, equals('3ds.init.attempt'));
       expect(
-          MetricNames.threeDSCompleteSuccess, equals('3ds.complete.success'));
+        MetricNames.threeDSCompleteSuccess,
+        equals('3ds.complete.success'),
+      );
     });
 
     test('should have resilience metrics', () {
@@ -211,9 +213,7 @@ void main() {
 
     test('should call onEvent callback', () {
       final receivedEvents = <MetricEvent>[];
-      final collector = InMemoryMetricsCollector(
-        onEvent: receivedEvents.add,
-      );
+      final collector = InMemoryMetricsCollector(onEvent: receivedEvents.add);
 
       collector.increment('test', provider: ProviderType.iyzico);
       collector.increment('test', provider: ProviderType.iyzico);
@@ -223,18 +223,30 @@ void main() {
 
     test('should aggregate metrics by provider', () {
       // Payment attempts
-      collector.increment(MetricNames.paymentAttempt,
-          provider: ProviderType.iyzico);
-      collector.increment(MetricNames.paymentAttempt,
-          provider: ProviderType.iyzico);
-      collector.increment(MetricNames.paymentAttempt,
-          provider: ProviderType.iyzico);
+      collector.increment(
+        MetricNames.paymentAttempt,
+        provider: ProviderType.iyzico,
+      );
+      collector.increment(
+        MetricNames.paymentAttempt,
+        provider: ProviderType.iyzico,
+      );
+      collector.increment(
+        MetricNames.paymentAttempt,
+        provider: ProviderType.iyzico,
+      );
 
       // Successes
-      collector.increment(MetricNames.paymentSuccess,
-          provider: ProviderType.iyzico, value: 100);
-      collector.increment(MetricNames.paymentSuccess,
-          provider: ProviderType.iyzico, value: 200);
+      collector.increment(
+        MetricNames.paymentSuccess,
+        provider: ProviderType.iyzico,
+        value: 100,
+      );
+      collector.increment(
+        MetricNames.paymentSuccess,
+        provider: ProviderType.iyzico,
+        value: 200,
+      );
 
       // Failure
       collector.increment(

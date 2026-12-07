@@ -33,7 +33,8 @@ class MetricEvent {
   final Duration? duration;
 
   @override
-  String toString() => 'MetricEvent($name, provider: $provider, '
+  String toString() =>
+      'MetricEvent($name, provider: $provider, '
       'value: $value, duration: ${duration?.inMilliseconds}ms)';
 }
 
@@ -175,7 +176,8 @@ class AggregatedMetrics {
       totalRequests > 0 ? (failedRequests / totalRequests) * 100 : 0;
 
   @override
-  String toString() => 'AggregatedMetrics($provider, '
+  String toString() =>
+      'AggregatedMetrics($provider, '
       'requests: $totalRequests, success: ${successRate.toStringAsFixed(1)}%, '
       'avgDuration: ${averageDuration.inMilliseconds}ms)';
 }
@@ -258,10 +260,7 @@ class InMemoryMetricsCollector implements MetricsCollector {
   ///
   /// [maxEvents] - Maximum events to keep (oldest are removed).
   /// [onEvent] - Optional callback for each event.
-  InMemoryMetricsCollector({
-    this.maxEvents = 10000,
-    this.onEvent,
-  });
+  InMemoryMetricsCollector({this.maxEvents = 10000, this.onEvent});
 
   /// Maximum number of events to store.
   final int maxEvents;
@@ -389,10 +388,8 @@ class InMemoryMetricsCollector implements MetricsCollector {
   }
 
   void _updateStats(MetricEvent event) {
-    final stats = _stats.putIfAbsent(
-      event.provider,
-      _ProviderStats.new,
-    )..firstEventTime ??= event.timestamp;
+    final stats = _stats.putIfAbsent(event.provider, _ProviderStats.new)
+      ..firstEventTime ??= event.timestamp;
 
     // Update based on metric name
     if (event.name == MetricNames.paymentAttempt ||

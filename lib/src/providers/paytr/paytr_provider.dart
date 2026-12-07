@@ -84,11 +84,11 @@ class PayTRProvider implements PaymentProvider {
     ResilienceConfig? resilienceConfig,
     ResilienceCallback? onResilienceEvent,
     MetricsCollector? metricsCollector,
-  })  : _customNetworkClient = networkClient,
-        _customHttpClient = httpClient,
-        _resilienceConfig = resilienceConfig,
-        _onResilienceEvent = onResilienceEvent,
-        _metricsCollector = metricsCollector;
+  }) : _customNetworkClient = networkClient,
+       _customHttpClient = httpClient,
+       _resilienceConfig = resilienceConfig,
+       _onResilienceEvent = onResilienceEvent,
+       _metricsCollector = metricsCollector;
 
   final NetworkClient? _customNetworkClient;
   final http.Client? _customHttpClient;
@@ -384,7 +384,8 @@ class PayTRProvider implements PaymentProvider {
     final receivedHash = callbackData['hash']?.toString() ?? '';
 
     // Fail closed: a missing or empty hash is treated as invalid.
-    final isValid = receivedHash.isNotEmpty &&
+    final isValid =
+        receivedHash.isNotEmpty &&
         _auth.verifyCallbackHash(
           merchantOid: merchantOid,
           status: status,
@@ -511,19 +512,18 @@ class PayTRProvider implements PaymentProvider {
   InstallmentInfo _generateDefaultInstallmentInfo(
     String binNumber,
     double amount,
-  ) =>
-      InstallmentInfo(
-        binNumber: binNumber,
-        price: amount,
-        cardType: CardType.creditCard,
-        cardAssociation: CardAssociation.visa,
-        cardFamily: 'Unknown',
-        bankName: 'Unknown',
-        bankCode: 0,
-        force3DS: true,
-        forceCVC: true,
-        options: _generateDefaultInstallmentOptions(amount),
-      );
+  ) => InstallmentInfo(
+    binNumber: binNumber,
+    price: amount,
+    cardType: CardType.creditCard,
+    cardAssociation: CardAssociation.visa,
+    cardFamily: 'Unknown',
+    bankName: 'Unknown',
+    bankCode: 0,
+    force3DS: true,
+    forceCVC: true,
+    options: _generateDefaultInstallmentOptions(amount),
+  );
 
   @override
   Future<PaymentStatus> getPaymentStatus(String transactionId) async {

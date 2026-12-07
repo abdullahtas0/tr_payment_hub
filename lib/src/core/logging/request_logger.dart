@@ -116,16 +116,16 @@ class RequestLogEntry {
 
   /// Converts to a map representation for logging.
   Map<String, dynamic> toMap() => {
-        'method': method,
-        'url': url,
-        'timestamp': timestamp.toIso8601String(),
-        if (headers != null) 'headers': headers,
-        if (body != null) 'body': body,
-        if (response != null) 'response': response,
-        if (statusCode != null) 'statusCode': statusCode,
-        if (duration != null) 'durationMs': duration!.inMilliseconds,
-        if (error != null) 'error': error,
-      };
+    'method': method,
+    'url': url,
+    'timestamp': timestamp.toIso8601String(),
+    if (headers != null) 'headers': headers,
+    if (body != null) 'body': body,
+    if (response != null) 'response': response,
+    if (statusCode != null) 'statusCode': statusCode,
+    if (duration != null) 'durationMs': duration!.inMilliseconds,
+    if (error != null) 'error': error,
+  };
 }
 
 /// Request/response logger for payment operations.
@@ -160,10 +160,7 @@ class RequestLogEntry {
 /// ```
 class RequestLogger {
   /// Creates a request logger with optional configuration and callback.
-  RequestLogger({
-    this.config = RequestLoggerConfig.defaults,
-    this.onLog,
-  });
+  RequestLogger({this.config = RequestLoggerConfig.defaults, this.onLog});
 
   /// Logger configuration.
   final RequestLoggerConfig config;
@@ -180,11 +177,13 @@ class RequestLogger {
   }) {
     if (!config.logRequests) return;
 
-    final sanitizedHeaders =
-        config.logHeaders && headers != null ? _sanitizeHeaders(headers) : null;
+    final sanitizedHeaders = config.logHeaders && headers != null
+        ? _sanitizeHeaders(headers)
+        : null;
 
-    final sanitizedBody =
-        config.logBody && body != null ? _sanitizeAndTruncate(body) : null;
+    final sanitizedBody = config.logBody && body != null
+        ? _sanitizeAndTruncate(body)
+        : null;
 
     final entry = RequestLogEntry(
       method: method,
@@ -207,8 +206,9 @@ class RequestLogger {
   }) {
     if (!config.logResponses) return;
 
-    final sanitizedBody =
-        config.logBody && body != null ? _sanitizeAndTruncate(body) : null;
+    final sanitizedBody = config.logBody && body != null
+        ? _sanitizeAndTruncate(body)
+        : null;
 
     final entry = RequestLogEntry(
       method: method,

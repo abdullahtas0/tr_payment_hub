@@ -165,17 +165,15 @@ void main() {
     });
 
     test('should mask CVV in various formats', () {
-      final inputs = [
-        'cvv: 123',
-        'cvc: 456',
-        'CVV=789',
-        '"cvv": "123"',
-      ];
+      final inputs = ['cvv: 123', 'cvc: 456', 'CVV=789', '"cvv": "123"'];
 
       for (final input in inputs) {
         final output = LogSanitizer.sanitize(input);
-        expect(output, isNot(contains(RegExp(r'\d{3,4}'))),
-            reason: 'Failed for input: $input');
+        expect(
+          output,
+          isNot(contains(RegExp(r'\d{3,4}'))),
+          reason: 'Failed for input: $input',
+        );
       }
     });
 
@@ -240,10 +238,10 @@ void main() {
     });
 
     test('should log with sanitized data', () {
-      PaymentLogger.info('Payment', data: {
-        'orderId': 'ORDER123',
-        'cardNumber': '5528790000000008',
-      });
+      PaymentLogger.info(
+        'Payment',
+        data: {'orderId': 'ORDER123', 'cardNumber': '5528790000000008'},
+      );
 
       expect(logEntries.length, 1);
       final data = logEntries.first.data!;

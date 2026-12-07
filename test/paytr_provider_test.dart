@@ -381,12 +381,12 @@ void main() {
   });
 
   group('PayTR callback hash (KAT)', () {
-    final kat = jsonDecode(
-      File('test/fixtures/kat/paytr.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
-    final vectors = (kat['vectors'] as List)
-        .cast<Map<String, dynamic>>()
-        .where((v) => v['operation'] == 'callback_hash');
+    final kat =
+        jsonDecode(File('test/fixtures/kat/paytr.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final vectors = (kat['vectors'] as List).cast<Map<String, dynamic>>().where(
+      (v) => v['operation'] == 'callback_hash',
+    );
 
     for (final v in vectors) {
       final input = (v['input'] as Map).cast<String, String>();
@@ -411,11 +411,12 @@ void main() {
 
   group('PayTR complete3DSPayment callback verification', () {
     late PayTRProvider provider;
-    final vector = ((jsonDecode(
-      File('test/fixtures/kat/paytr.json').readAsStringSync(),
-    ) as Map<String, dynamic>)['vectors'] as List)
-        .cast<Map<String, dynamic>>()
-        .first;
+    final vector =
+        ((jsonDecode(File('test/fixtures/kat/paytr.json').readAsStringSync())
+                    as Map<String, dynamic>)['vectors']
+                as List)
+            .cast<Map<String, dynamic>>()
+            .first;
     final input = (vector['input'] as Map).cast<String, String>();
 
     setUp(() async {
@@ -435,13 +436,13 @@ void main() {
     tearDown(() => provider.dispose());
 
     Map<String, dynamic> callback() => {
-          'merchant_oid': input['merchant_oid'],
-          'status': input['status'],
-          'total_amount': input['total_amount'],
-          'hash': vector['expected'],
-          'payment_type': 'card',
-          'currency': 'TL',
-        };
+      'merchant_oid': input['merchant_oid'],
+      'status': input['status'],
+      'total_amount': input['total_amount'],
+      'hash': vector['expected'],
+      'payment_type': 'card',
+      'currency': 'TL',
+    };
 
     test('accepts a correctly signed callback', () async {
       final result = await provider.complete3DSPayment(
@@ -507,14 +508,16 @@ void main() {
 
     tearDown(() => provider.dispose());
 
-    test('iFrame request sends test_mode=0 and debug_on=0 in live mode',
-        () async {
-      await init(sandbox: false);
-      final result = await provider.init3DSPayment(_createTestRequest());
-      expect(client.lastFields!['test_mode'], '0');
-      expect(client.lastFields!['debug_on'], '0');
-      expect(result.status, ThreeDSStatus.pending);
-    });
+    test(
+      'iFrame request sends test_mode=0 and debug_on=0 in live mode',
+      () async {
+        await init(sandbox: false);
+        final result = await provider.init3DSPayment(_createTestRequest());
+        expect(client.lastFields!['test_mode'], '0');
+        expect(client.lastFields!['debug_on'], '0');
+        expect(result.status, ThreeDSStatus.pending);
+      },
+    );
 
     test('iFrame request sends test_mode=1 in sandbox mode', () async {
       await init(sandbox: true);
@@ -530,25 +533,28 @@ void main() {
       expect(client.lastFields!['test_mode'], '0');
     });
 
-    test('direct request is pending, not success, until the callback',
-        () async {
-      client = _RecordingClient('{"status":"success"}');
-      await init(sandbox: true);
-      final result = await provider.createPayment(_createTestRequest());
-      expect(result.isSuccess, isFalse);
-      expect(result.errorCode, 'pending');
-    });
+    test(
+      'direct request is pending, not success, until the callback',
+      () async {
+        client = _RecordingClient('{"status":"success"}');
+        await init(sandbox: true);
+        final result = await provider.createPayment(_createTestRequest());
+        expect(result.isSuccess, isFalse);
+        expect(result.errorCode, 'pending');
+      },
+    );
 
     test('HTML body with HTTP 200 throws invalid_response', () async {
       client = _RecordingClient('<html><body>Bakım</body></html>');
       await init(sandbox: true);
       await expectLater(
-        provider.refund(
-          const RefundRequest(transactionId: 'SP1', amount: 1.5),
-        ),
+        provider.refund(const RefundRequest(transactionId: 'SP1', amount: 1.5)),
         throwsA(
-          isA<PaymentException>()
-              .having((e) => e.code, 'code', 'invalid_response'),
+          isA<PaymentException>().having(
+            (e) => e.code,
+            'code',
+            'invalid_response',
+          ),
         ),
       );
     });
@@ -559,8 +565,11 @@ void main() {
       await expectLater(
         provider.getPaymentStatus('SP1'),
         throwsA(
-          isA<PaymentException>()
-              .having((e) => e.code, 'code', 'invalid_response'),
+          isA<PaymentException>().having(
+            (e) => e.code,
+            'code',
+            'invalid_response',
+          ),
         ),
       );
     });
@@ -754,36 +763,36 @@ void main() {
 }
 
 PaymentRequest _createTestRequest() => const PaymentRequest(
-      orderId: 'ORDER_123',
-      amount: 100,
-      card: CardInfo(
-        cardHolderName: 'John Doe',
-        cardNumber: '5528790000000008',
-        expireMonth: '12',
-        expireYear: '2030',
-        cvc: '123',
-      ),
-      buyer: BuyerInfo(
-        id: 'BUYER_123',
-        name: 'John',
-        surname: 'Doe',
-        email: 'john@example.com',
-        phone: '+905551234567',
-        ip: '127.0.0.1',
-        city: 'Istanbul',
-        country: 'Turkey',
-        address: 'Test Address',
-      ),
-      basketItems: [
-        BasketItem(
-          id: 'ITEM_1',
-          name: 'Test Product',
-          category: 'Electronics',
-          price: 100,
-          itemType: ItemType.physical,
-        ),
-      ],
-    );
+  orderId: 'ORDER_123',
+  amount: 100,
+  card: CardInfo(
+    cardHolderName: 'John Doe',
+    cardNumber: '5528790000000008',
+    expireMonth: '12',
+    expireYear: '2030',
+    cvc: '123',
+  ),
+  buyer: BuyerInfo(
+    id: 'BUYER_123',
+    name: 'John',
+    surname: 'Doe',
+    email: 'john@example.com',
+    phone: '+905551234567',
+    ip: '127.0.0.1',
+    city: 'Istanbul',
+    country: 'Turkey',
+    address: 'Test Address',
+  ),
+  basketItems: [
+    BasketItem(
+      id: 'ITEM_1',
+      name: 'Test Product',
+      category: 'Electronics',
+      price: 100,
+      itemType: ItemType.physical,
+    ),
+  ],
+);
 
 class _RecordingClient implements NetworkClient {
   _RecordingClient(this.body);
@@ -807,8 +816,7 @@ class _RecordingClient implements NetworkClient {
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) async =>
-      NetworkResponse.success(body);
+  }) async => NetworkResponse.success(body);
 
   @override
   Future<NetworkResponse> post(
@@ -816,8 +824,7 @@ class _RecordingClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) async =>
-      NetworkResponse.success(this.body);
+  }) async => NetworkResponse.success(this.body);
 
   @override
   Future<NetworkResponse> put(
@@ -825,16 +832,14 @@ class _RecordingClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) async =>
-      NetworkResponse.success(this.body);
+  }) async => NetworkResponse.success(this.body);
 
   @override
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) async =>
-      NetworkResponse.success(body);
+  }) async => NetworkResponse.success(body);
 
   @override
   void dispose() {}

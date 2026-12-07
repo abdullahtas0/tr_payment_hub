@@ -131,9 +131,7 @@ void main() {
 
     setUp(() {
       loggedEntries = [];
-      logger = RequestLogger(
-        onLog: loggedEntries.add,
-      );
+      logger = RequestLogger(onLog: loggedEntries.add);
     });
 
     test('should log request', () {
@@ -146,7 +144,9 @@ void main() {
       expect(loggedEntries.length, equals(1));
       expect(loggedEntries.first.method, equals('POST'));
       expect(
-          loggedEntries.first.url, equals('https://api.example.com/payment'));
+        loggedEntries.first.url,
+        equals('https://api.example.com/payment'),
+      );
       expect(loggedEntries.first.body, equals('{"amount": 100}'));
     });
 
@@ -302,10 +302,7 @@ void main() {
     test('should log to PaymentLogger when initialized', () {
       final logger = RequestLogger();
 
-      logger.logRequest(
-        method: 'POST',
-        url: 'https://api.example.com/payment',
-      );
+      logger.logRequest(method: 'POST', url: 'https://api.example.com/payment');
 
       expect(paymentLogs.length, equals(1));
       expect(paymentLogs.first.message, contains('HTTP Request'));

@@ -95,10 +95,7 @@ class RequestValidator {
     final buyerErrors = validateBuyer(request.buyer);
     errors.addAll(buyerErrors);
 
-    return RequestValidationResult(
-      isValid: errors.isEmpty,
-      errors: errors,
-    );
+    return RequestValidationResult(isValid: errors.isEmpty, errors: errors);
   }
 
   /// Validates buyer information.
@@ -151,9 +148,7 @@ class RequestValidator {
     if (email.isEmpty) return false;
 
     // Basic email regex
-    final regex = RegExp(
-      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-    );
+    final regex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
     return regex.hasMatch(email);
   }
 
@@ -208,10 +203,7 @@ class RequestValidator {
 @immutable
 class RequestValidationResult {
   /// Creates a new [RequestValidationResult] instance.
-  const RequestValidationResult({
-    required this.isValid,
-    required this.errors,
-  });
+  const RequestValidationResult({required this.isValid, required this.errors});
 
   /// Whether all validation checks passed.
   final bool isValid;

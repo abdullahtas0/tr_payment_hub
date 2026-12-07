@@ -60,9 +60,7 @@ void main() {
 
     test('should retry on failure and succeed', () async {
       final handler = RetryHandler(
-        config: const RetryConfig(
-          initialDelay: Duration(milliseconds: 10),
-        ),
+        config: const RetryConfig(initialDelay: Duration(milliseconds: 10)),
       );
       var callCount = 0;
 
@@ -80,9 +78,7 @@ void main() {
 
     test('should fail after max attempts', () async {
       final handler = RetryHandler(
-        config: const RetryConfig(
-          initialDelay: Duration(milliseconds: 10),
-        ),
+        config: const RetryConfig(initialDelay: Duration(milliseconds: 10)),
       );
       var callCount = 0;
 
@@ -128,9 +124,7 @@ void main() {
 
     test('should not retry non-retryable exceptions', () async {
       final handler = RetryHandler(
-        config: const RetryConfig(
-          initialDelay: Duration(milliseconds: 10),
-        ),
+        config: const RetryConfig(initialDelay: Duration(milliseconds: 10)),
       );
       var callCount = 0;
 
@@ -170,22 +164,17 @@ void main() {
 
     test('should use custom shouldRetry predicate', () async {
       final handler = RetryHandler(
-        config: const RetryConfig(
-          initialDelay: Duration(milliseconds: 10),
-        ),
+        config: const RetryConfig(initialDelay: Duration(milliseconds: 10)),
       );
       var callCount = 0;
 
-      final result = await handler.execute(
-        () async {
-          callCount++;
-          if (callCount < 2) {
-            throw Exception('Custom retriable error');
-          }
-          return 'success';
-        },
-        shouldRetry: (error) => error.toString().contains('retriable'),
-      );
+      final result = await handler.execute(() async {
+        callCount++;
+        if (callCount < 2) {
+          throw Exception('Custom retriable error');
+        }
+        return 'success';
+      }, shouldRetry: (error) => error.toString().contains('retriable'));
 
       expect(result, 'success');
       expect(callCount, 2);
@@ -224,9 +213,7 @@ void main() {
   group('RetryExtension', () {
     test('should add retry capability using RetryHandler', () async {
       final handler = RetryHandler(
-        config: const RetryConfig(
-          initialDelay: Duration(milliseconds: 10),
-        ),
+        config: const RetryConfig(initialDelay: Duration(milliseconds: 10)),
       );
       var callCount = 0;
 

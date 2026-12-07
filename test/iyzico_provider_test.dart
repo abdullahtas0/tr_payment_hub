@@ -367,10 +367,11 @@ void main() {
   });
 
   group('iyzico signatures (KAT)', () {
-    final vectors = ((jsonDecode(
-      File('test/fixtures/kat/iyzico.json').readAsStringSync(),
-    ) as Map<String, dynamic>)['vectors'] as List)
-        .cast<Map<String, dynamic>>();
+    final vectors =
+        ((jsonDecode(File('test/fixtures/kat/iyzico.json').readAsStringSync())
+                    as Map<String, dynamic>)['vectors']
+                as List)
+            .cast<Map<String, dynamic>>();
 
     for (final v in vectors) {
       final input = v['input'] as Map<String, dynamic>;
@@ -394,11 +395,12 @@ void main() {
   });
 
   group('iyzico complete3DSPayment callback checks (3.2.1)', () {
-    final vector = ((jsonDecode(
-      File('test/fixtures/kat/iyzico.json').readAsStringSync(),
-    ) as Map<String, dynamic>)['vectors'] as List)
-        .cast<Map<String, dynamic>>()
-        .firstWhere((v) => v['operation'] == 'callback_signature');
+    final vector =
+        ((jsonDecode(File('test/fixtures/kat/iyzico.json').readAsStringSync())
+                    as Map<String, dynamic>)['vectors']
+                as List)
+            .cast<Map<String, dynamic>>()
+            .firstWhere((v) => v['operation'] == 'callback_signature');
     final input = vector['input'] as Map<String, dynamic>;
     late _IyzicoFakeClient client;
     late IyzicoProvider provider;
@@ -418,13 +420,13 @@ void main() {
     tearDown(() => provider.dispose());
 
     Map<String, dynamic> callback() => {
-          'conversationData': input['conversationData'],
-          'conversationId': input['conversationId'],
-          'mdStatus': input['mdStatus'],
-          'paymentId': input['paymentId'],
-          'status': input['status'],
-          'signature': vector['expected'],
-        };
+      'conversationData': input['conversationData'],
+      'conversationId': input['conversationId'],
+      'mdStatus': input['mdStatus'],
+      'paymentId': input['paymentId'],
+      'status': input['status'],
+      'signature': vector['expected'],
+    };
 
     test('valid signature and mdStatus=1 calls 3DS auth', () async {
       final result = await provider.complete3DSPayment(
@@ -464,11 +466,12 @@ void main() {
     });
 
     test('mdStatus != 1 throws even with a valid signature', () async {
-      final failVector = ((jsonDecode(
-        File('test/fixtures/kat/iyzico.json').readAsStringSync(),
-      ) as Map<String, dynamic>)['vectors'] as List)
-          .cast<Map<String, dynamic>>()
-          .lastWhere((v) => v['operation'] == 'callback_signature');
+      final failVector =
+          ((jsonDecode(File('test/fixtures/kat/iyzico.json').readAsStringSync())
+                      as Map<String, dynamic>)['vectors']
+                  as List)
+              .cast<Map<String, dynamic>>()
+              .lastWhere((v) => v['operation'] == 'callback_signature');
       final fi = failVector['input'] as Map<String, dynamic>;
       await expectLater(
         provider.complete3DSPayment(
@@ -483,8 +486,11 @@ void main() {
           },
         ),
         throwsA(
-          isA<PaymentException>()
-              .having((e) => e.code, 'code', 'threeds_failed'),
+          isA<PaymentException>().having(
+            (e) => e.code,
+            'code',
+            'threeds_failed',
+          ),
         ),
       );
       expect(client.calls, 0);
@@ -533,36 +539,36 @@ void main() {
 }
 
 PaymentRequest _createTestRequest() => const PaymentRequest(
-      orderId: 'ORDER_123',
-      amount: 100,
-      card: CardInfo(
-        cardHolderName: 'John Doe',
-        cardNumber: '5528790000000008',
-        expireMonth: '12',
-        expireYear: '2030',
-        cvc: '123',
-      ),
-      buyer: BuyerInfo(
-        id: 'BUYER_123',
-        name: 'John',
-        surname: 'Doe',
-        email: 'john@example.com',
-        phone: '+905551234567',
-        ip: '127.0.0.1',
-        city: 'Istanbul',
-        country: 'Turkey',
-        address: 'Test Address',
-      ),
-      basketItems: [
-        BasketItem(
-          id: 'ITEM_1',
-          name: 'Test Product',
-          category: 'Electronics',
-          price: 100,
-          itemType: ItemType.physical,
-        ),
-      ],
-    );
+  orderId: 'ORDER_123',
+  amount: 100,
+  card: CardInfo(
+    cardHolderName: 'John Doe',
+    cardNumber: '5528790000000008',
+    expireMonth: '12',
+    expireYear: '2030',
+    cvc: '123',
+  ),
+  buyer: BuyerInfo(
+    id: 'BUYER_123',
+    name: 'John',
+    surname: 'Doe',
+    email: 'john@example.com',
+    phone: '+905551234567',
+    ip: '127.0.0.1',
+    city: 'Istanbul',
+    country: 'Turkey',
+    address: 'Test Address',
+  ),
+  basketItems: [
+    BasketItem(
+      id: 'ITEM_1',
+      name: 'Test Product',
+      category: 'Electronics',
+      price: 100,
+      itemType: ItemType.physical,
+    ),
+  ],
+);
 
 class _IyzicoFakeClient implements NetworkClient {
   int calls = 0;
@@ -580,8 +586,7 @@ class _IyzicoFakeClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) async =>
-      _respond();
+  }) async => _respond();
 
   @override
   Future<NetworkResponse> postForm(
@@ -589,16 +594,14 @@ class _IyzicoFakeClient implements NetworkClient {
     Map<String, String>? headers,
     Map<String, String>? fields,
     Duration? timeout,
-  }) async =>
-      _respond();
+  }) async => _respond();
 
   @override
   Future<NetworkResponse> get(
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) async =>
-      _respond();
+  }) async => _respond();
 
   @override
   Future<NetworkResponse> put(
@@ -606,16 +609,14 @@ class _IyzicoFakeClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) async =>
-      _respond();
+  }) async => _respond();
 
   @override
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) async =>
-      _respond();
+  }) async => _respond();
 
   @override
   void dispose() {}

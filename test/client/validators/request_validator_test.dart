@@ -19,9 +19,7 @@ void main() {
       });
 
       test('should reject long orderId', () {
-        final request = _createValidRequest().copyWith(
-          orderId: 'A' * 51,
-        );
+        final request = _createValidRequest().copyWith(orderId: 'A' * 51);
         final result = RequestValidator.validate(request);
 
         expect(result.hasError('orderId'), true);
@@ -319,37 +317,37 @@ void main() {
 }
 
 PaymentRequest _createValidRequest() => PaymentRequest(
-    orderId: 'TEST_ORDER',
-    amount: 100,
-    card: _createValidCard(),
-    buyer: _createValidBuyer(),
-    basketItems: const [
-      BasketItem(
-        id: 'ITEM_1',
-        name: 'Test Product',
-        category: 'Test',
-        price: 100,
-        itemType: ItemType.physical,
-      ),
-    ],
-  );
+  orderId: 'TEST_ORDER',
+  amount: 100,
+  card: _createValidCard(),
+  buyer: _createValidBuyer(),
+  basketItems: const [
+    BasketItem(
+      id: 'ITEM_1',
+      name: 'Test Product',
+      category: 'Test',
+      price: 100,
+      itemType: ItemType.physical,
+    ),
+  ],
+);
 
 CardInfo _createValidCard() => const CardInfo(
-    cardHolderName: 'Test User',
-    cardNumber: '5528790000000008',
-    expireMonth: '12',
-    expireYear: '2030',
-    cvc: '123',
-  );
+  cardHolderName: 'Test User',
+  cardNumber: '5528790000000008',
+  expireMonth: '12',
+  expireYear: '2030',
+  cvc: '123',
+);
 
 BuyerInfo _createValidBuyer() => const BuyerInfo(
-    id: 'BUYER_1',
-    name: 'Test',
-    surname: 'User',
-    email: 'test@example.com',
-    phone: '+905551234567',
-    ip: '127.0.0.1',
-    city: 'Istanbul',
-    country: 'Turkey',
-    address: 'Test Address',
-  );
+  id: 'BUYER_1',
+  name: 'Test',
+  surname: 'User',
+  email: 'test@example.com',
+  phone: '+905551234567',
+  ip: '127.0.0.1',
+  city: 'Istanbul',
+  country: 'Turkey',
+  address: 'Test Address',
+);

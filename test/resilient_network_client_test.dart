@@ -198,9 +198,7 @@ void main() {
         client: mockClient,
         circuitName: 'test',
         config: const ResilienceConfig(
-          retryConfig: RetryConfig(
-            initialDelay: Duration(milliseconds: 1),
-          ),
+          retryConfig: RetryConfig(initialDelay: Duration(milliseconds: 1)),
           enableCircuitBreaker: false,
         ),
         onEvent: events.add,

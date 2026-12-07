@@ -148,8 +148,7 @@ class JsonUtils {
     Map<String, dynamic> json,
     String key, {
     bool defaultValue = false,
-  }) =>
-      getBool(json, key) ?? defaultValue;
+  }) => getBool(json, key) ?? defaultValue;
 
   /// Gets a nested Map from a JSON map.
   ///

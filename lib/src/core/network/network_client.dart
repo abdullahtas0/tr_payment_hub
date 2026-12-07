@@ -27,16 +27,12 @@ class NetworkResponse {
   });
 
   /// Creates a successful response (200 OK).
-  factory NetworkResponse.success(String body) => NetworkResponse(
-        statusCode: 200,
-        body: body,
-      );
+  factory NetworkResponse.success(String body) =>
+      NetworkResponse(statusCode: 200, body: body);
 
   /// Creates an error response.
-  factory NetworkResponse.error(int statusCode, String body) => NetworkResponse(
-        statusCode: statusCode,
-        body: body,
-      );
+  factory NetworkResponse.error(int statusCode, String body) =>
+      NetworkResponse(statusCode: statusCode, body: body);
 
   /// HTTP status code of the response.
   final int statusCode;
@@ -57,7 +53,8 @@ class NetworkResponse {
   bool get isServerError => statusCode >= 500 && statusCode < 600;
 
   @override
-  String toString() => 'NetworkResponse(statusCode: $statusCode, '
+  String toString() =>
+      'NetworkResponse(statusCode: $statusCode, '
       'bodyLength: ${body.length}, isSuccess: $isSuccess)';
 }
 
@@ -207,13 +204,12 @@ class NetworkException implements Exception {
 
   /// Creates a timeout exception.
   factory NetworkException.timeout([String? url]) => NetworkException(
-        message: 'Request timed out${url != null ? ': $url' : ''}',
-      );
+    message: 'Request timed out${url != null ? ': $url' : ''}',
+  );
 
   /// Creates a connection exception.
-  factory NetworkException.connection([String? message]) => NetworkException(
-        message: message ?? 'Connection failed',
-      );
+  factory NetworkException.connection([String? message]) =>
+      NetworkException(message: message ?? 'Connection failed');
 
   /// Human-readable error message.
   final String message;
@@ -225,6 +221,7 @@ class NetworkException implements Exception {
   final Object? originalError;
 
   @override
-  String toString() => 'NetworkException: $message'
+  String toString() =>
+      'NetworkException: $message'
       '${statusCode != null ? ' (HTTP $statusCode)' : ''}';
 }

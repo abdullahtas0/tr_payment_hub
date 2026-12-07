@@ -79,7 +79,8 @@ void main() async {
     print('  Taksit Seçenekleri:');
     for (final opt in installments.options.take(3)) {
       print(
-          '    ${opt.installmentNumber}x: ${opt.totalPrice.toStringAsFixed(2)} TL');
+        '    ${opt.installmentNumber}x: ${opt.totalPrice.toStringAsFixed(2)} TL',
+      );
     }
     print('');
   } catch (e) {
@@ -152,10 +153,9 @@ void main() async {
       print('─────────────────────────────────────────');
 
       try {
-        final refundResult = await provider.refund(RefundRequest(
-          transactionId: result.transactionId!,
-          amount: 1,
-        ));
+        final refundResult = await provider.refund(
+          RefundRequest(transactionId: result.transactionId!, amount: 1),
+        );
 
         if (refundResult.isSuccess) {
           print('✓ İade başarılı!');
@@ -195,7 +195,8 @@ void main() async {
       print('✓ 3DS başlatıldı!');
       print('  Transaction ID: ${threeDSResult.transactionId}');
       print(
-          '  HTML Content: ${threeDSResult.htmlContent?.substring(0, 100)}...');
+        '  HTML Content: ${threeDSResult.htmlContent?.substring(0, 100)}...',
+      );
       print("  (WebView'de gösterilmesi gereken HTML)");
     } else {
       print('❌ 3DS başlatılamadı: ${threeDSResult.errorMessage}');

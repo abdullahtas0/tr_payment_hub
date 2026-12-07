@@ -47,12 +47,10 @@ class HttpNetworkClient implements NetworkClient {
   ///
   /// [client] - Optional custom http.Client
   /// [requestLogger] - Optional request logger for debugging
-  HttpNetworkClient({
-    http.Client? client,
-    RequestLogger? requestLogger,
-  })  : _client = client ?? http.Client(),
-        _ownsClient = client == null,
-        _requestLogger = requestLogger;
+  HttpNetworkClient({http.Client? client, RequestLogger? requestLogger})
+    : _client = client ?? http.Client(),
+      _ownsClient = client == null,
+      _requestLogger = requestLogger;
 
   final http.Client _client;
   final bool _ownsClient;
@@ -69,18 +67,11 @@ class HttpNetworkClient implements NetworkClient {
   }) async {
     final stopwatch = Stopwatch()..start();
 
-    _requestLogger?.logRequest(
-      method: 'GET',
-      url: url,
-      headers: headers,
-    );
+    _requestLogger?.logRequest(method: 'GET', url: url, headers: headers);
 
     try {
       final response = await _client
-          .get(
-            Uri.parse(url),
-            headers: headers,
-          )
+          .get(Uri.parse(url), headers: headers)
           .timeout(timeout ?? defaultTimeout);
 
       stopwatch.stop();
@@ -128,11 +119,7 @@ class HttpNetworkClient implements NetworkClient {
 
     try {
       final response = await _client
-          .post(
-            Uri.parse(url),
-            headers: headers,
-            body: body,
-          )
+          .post(Uri.parse(url), headers: headers, body: body)
           .timeout(timeout ?? defaultTimeout);
 
       stopwatch.stop();
@@ -184,11 +171,7 @@ class HttpNetworkClient implements NetworkClient {
 
     try {
       final response = await _client
-          .put(
-            Uri.parse(url),
-            headers: headers,
-            body: body,
-          )
+          .put(Uri.parse(url), headers: headers, body: body)
           .timeout(timeout ?? defaultTimeout);
 
       stopwatch.stop();
@@ -225,18 +208,11 @@ class HttpNetworkClient implements NetworkClient {
   }) async {
     final stopwatch = Stopwatch()..start();
 
-    _requestLogger?.logRequest(
-      method: 'DELETE',
-      url: url,
-      headers: headers,
-    );
+    _requestLogger?.logRequest(method: 'DELETE', url: url, headers: headers);
 
     try {
       final response = await _client
-          .delete(
-            Uri.parse(url),
-            headers: headers,
-          )
+          .delete(Uri.parse(url), headers: headers)
           .timeout(timeout ?? defaultTimeout);
 
       stopwatch.stop();
@@ -280,7 +256,8 @@ class HttpNetworkClient implements NetworkClient {
     };
 
     // Encode form fields
-    final encodedBody = fields?.entries
+    final encodedBody =
+        fields?.entries
             .map(
               (e) =>
                   '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
@@ -297,11 +274,7 @@ class HttpNetworkClient implements NetworkClient {
 
     try {
       final response = await _client
-          .post(
-            Uri.parse(url),
-            headers: mergedHeaders,
-            body: encodedBody,
-          )
+          .post(Uri.parse(url), headers: mergedHeaders, body: encodedBody)
           .timeout(timeout ?? defaultTimeout);
 
       stopwatch.stop();
@@ -344,9 +317,7 @@ class HttpNetworkClient implements NetworkClient {
     }
 
     if (error is SocketException) {
-      return NetworkException(
-        message: 'Connection failed: ${error.message}',
-      );
+      return NetworkException(message: 'Connection failed: ${error.message}');
     }
 
     if (error is HttpException) {
@@ -360,9 +331,6 @@ class HttpNetworkClient implements NetworkClient {
       return error;
     }
 
-    return NetworkException(
-      message: error.toString(),
-      originalError: error,
-    );
+    return NetworkException(message: error.toString(), originalError: error);
   }
 }

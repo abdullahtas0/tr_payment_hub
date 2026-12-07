@@ -122,9 +122,13 @@ class IyzicoAuth {
     required String receivedSignature,
   }) {
     if (receivedSignature.isEmpty) return false;
-    final expected = calculateResponseSignature(
-      [conversationData, conversationId, mdStatus, paymentId, status],
-    );
+    final expected = calculateResponseSignature([
+      conversationData,
+      conversationId,
+      mdStatus,
+      paymentId,
+      status,
+    ]);
     return SecurityUtils.constantTimeEquals(
       expected,
       receivedSignature.toLowerCase(),

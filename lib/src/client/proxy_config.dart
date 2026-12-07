@@ -87,11 +87,11 @@ class ProxyConfig {
   ///
   /// Combines default headers with custom headers and auth token.
   Map<String, String> get allHeaders => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (authToken != null) 'Authorization': 'Bearer $authToken',
-        ...?headers,
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    if (authToken != null) 'Authorization': 'Bearer $authToken',
+    ...?headers,
+  };
 
   /// Validates the configuration.
   ///
@@ -139,16 +139,15 @@ class ProxyConfig {
     Duration? timeout,
     int? maxRetries,
     Duration? retryDelay,
-  }) =>
-      ProxyConfig(
-        baseUrl: baseUrl ?? this.baseUrl,
-        defaultProvider: defaultProvider ?? this.defaultProvider,
-        authToken: authToken ?? this.authToken,
-        headers: headers ?? this.headers,
-        timeout: timeout ?? this.timeout,
-        maxRetries: maxRetries ?? this.maxRetries,
-        retryDelay: retryDelay ?? this.retryDelay,
-      );
+  }) => ProxyConfig(
+    baseUrl: baseUrl ?? this.baseUrl,
+    defaultProvider: defaultProvider ?? this.defaultProvider,
+    authToken: authToken ?? this.authToken,
+    headers: headers ?? this.headers,
+    timeout: timeout ?? this.timeout,
+    maxRetries: maxRetries ?? this.maxRetries,
+    retryDelay: retryDelay ?? this.retryDelay,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -164,16 +163,17 @@ class ProxyConfig {
 
   @override
   int get hashCode => Object.hash(
-        baseUrl,
-        defaultProvider,
-        authToken,
-        timeout,
-        maxRetries,
-        retryDelay,
-      );
+    baseUrl,
+    defaultProvider,
+    authToken,
+    timeout,
+    maxRetries,
+    retryDelay,
+  );
 
   @override
-  String toString() => 'ProxyConfig(baseUrl: $baseUrl, '
+  String toString() =>
+      'ProxyConfig(baseUrl: $baseUrl, '
       'provider: ${defaultProvider?.name ?? 'none'}, '
       'timeout: ${timeout.inSeconds}s)';
 }

@@ -73,9 +73,9 @@ class ProxyPaymentProvider implements PaymentProvider {
     required ProxyConfig config,
     NetworkClient? networkClient,
     http.Client? httpClient,
-  })  : _config = config,
-        _customNetworkClient = networkClient,
-        _customHttpClient = httpClient;
+  }) : _config = config,
+       _customNetworkClient = networkClient,
+       _customHttpClient = httpClient;
 
   final ProxyConfig _config;
   final NetworkClient? _customNetworkClient;
@@ -318,20 +318,17 @@ class ProxyPaymentProvider implements PaymentProvider {
   Future<Map<String, dynamic>> _post(
     String endpoint,
     Map<String, dynamic> body,
-  ) async =>
-      _request('POST', endpoint, body: body);
+  ) async => _request('POST', endpoint, body: body);
 
   Future<Map<String, dynamic>> _get(
     String endpoint,
     Map<String, String> queryParams,
-  ) async =>
-      _request('GET', endpoint, queryParams: queryParams);
+  ) async => _request('GET', endpoint, queryParams: queryParams);
 
   Future<Map<String, dynamic>> _delete(
     String endpoint,
     Map<String, String> queryParams,
-  ) async =>
-      _request('DELETE', endpoint, queryParams: queryParams);
+  ) async => _request('DELETE', endpoint, queryParams: queryParams);
 
   Future<Map<String, dynamic>> _request(
     String method,

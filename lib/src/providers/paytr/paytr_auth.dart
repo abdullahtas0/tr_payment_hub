@@ -143,8 +143,9 @@ class PayTRAuth {
     //                    merchant_key))
     // Source: https://dev.paytr.com/iframe-api/iframe-api-2-adim
     // The salt is part of the message here, so it must not be appended again.
-    final calculatedHash =
-        _hmacBase64('$merchantOid$merchantSalt$status$totalAmount');
+    final calculatedHash = _hmacBase64(
+      '$merchantOid$merchantSalt$status$totalAmount',
+    );
     // Use constant-time comparison to prevent timing attacks
     return SecurityUtils.constantTimeEquals(calculatedHash, receivedHash);
   }

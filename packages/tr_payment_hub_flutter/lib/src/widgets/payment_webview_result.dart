@@ -60,35 +60,29 @@ class PaymentWebViewResult {
   /// [callbackData] contains the parameters returned from the payment
   /// provider's callback URL (query parameters or POST data).
   const PaymentWebViewResult.success(Map<String, dynamic> callbackData)
-      : this._(
-          status: PaymentWebViewStatus.success,
-          callbackData: callbackData,
-        );
+    : this._(status: PaymentWebViewStatus.success, callbackData: callbackData);
 
   /// Creates a cancelled result.
   ///
   /// Used when the user explicitly cancels the payment flow
   /// by pressing back button or close button.
   const PaymentWebViewResult.cancelled()
-      : this._(status: PaymentWebViewStatus.cancelled);
+    : this._(status: PaymentWebViewStatus.cancelled);
 
   /// Creates a timeout result.
   ///
   /// Used when the payment flow exceeds the configured timeout duration.
   const PaymentWebViewResult.timeout()
-      : this._(
-          status: PaymentWebViewStatus.timeout,
-          errorMessage: 'Payment timed out',
-        );
+    : this._(
+        status: PaymentWebViewStatus.timeout,
+        errorMessage: 'Payment timed out',
+      );
 
   /// Creates an error result with an error message.
   ///
   /// [errorMessage] describes what went wrong during the payment process.
   const PaymentWebViewResult.error(String errorMessage)
-      : this._(
-          status: PaymentWebViewStatus.error,
-          errorMessage: errorMessage,
-        );
+    : this._(status: PaymentWebViewStatus.error, errorMessage: errorMessage);
 
   /// The status of the payment interaction.
   final PaymentWebViewStatus status;
@@ -146,10 +140,7 @@ class PaymentWebViewResult {
   int get hashCode => Object.hash(status, callbackData, errorMessage);
 
   /// Helper method to compare maps for equality.
-  static bool _mapsEqual(
-    Map<String, dynamic>? a,
-    Map<String, dynamic>? b,
-  ) {
+  static bool _mapsEqual(Map<String, dynamic>? a, Map<String, dynamic>? b) {
     if (a == null && b == null) return true;
     if (a == null || b == null) return false;
     if (a.length != b.length) return false;

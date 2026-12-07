@@ -99,17 +99,16 @@ class TrPaymentHub {
     Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 30),
     int maxRetries = 3,
-  }) =>
-      ProxyPaymentProvider(
-        config: ProxyConfig(
-          baseUrl: baseUrl,
-          defaultProvider: provider,
-          authToken: authToken,
-          headers: headers,
-          timeout: timeout,
-          maxRetries: maxRetries,
-        ),
-      );
+  }) => ProxyPaymentProvider(
+    config: ProxyConfig(
+      baseUrl: baseUrl,
+      defaultProvider: provider,
+      authToken: authToken,
+      headers: headers,
+      timeout: timeout,
+      maxRetries: maxRetries,
+    ),
+  );
 
   /// Creates a mock provider for testing.
   ///
@@ -120,12 +119,11 @@ class TrPaymentHub {
     bool shouldSucceed = true,
     Duration delay = const Duration(milliseconds: 500),
     PaymentException? customError,
-  }) =>
-      MockPaymentProvider(
-        shouldSucceed: shouldSucceed,
-        delay: delay,
-        customError: customError,
-      );
+  }) => MockPaymentProvider(
+    shouldSucceed: shouldSucceed,
+    delay: delay,
+    customError: customError,
+  );
 
   /// Library version
   static const String version = '3.0.0';

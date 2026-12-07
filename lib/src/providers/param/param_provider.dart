@@ -79,11 +79,11 @@ class ParamProvider implements PaymentProvider {
     ResilienceConfig? resilienceConfig,
     ResilienceCallback? onResilienceEvent,
     MetricsCollector? metricsCollector,
-  })  : _customNetworkClient = networkClient,
-        _customHttpClient = httpClient,
-        _resilienceConfig = resilienceConfig,
-        _onResilienceEvent = onResilienceEvent,
-        _metricsCollector = metricsCollector;
+  }) : _customNetworkClient = networkClient,
+       _customHttpClient = httpClient,
+       _resilienceConfig = resilienceConfig,
+       _onResilienceEvent = onResilienceEvent,
+       _metricsCollector = metricsCollector;
 
   final NetworkClient? _customNetworkClient;
   final http.Client? _customHttpClient;
@@ -583,8 +583,7 @@ class ParamProvider implements PaymentProvider {
   InstallmentInfo _generateDefaultInstallmentInfo(
     String binNumber,
     double amount,
-  ) =>
-      PaymentUtils.generateDefaultInstallmentInfo(binNumber, amount);
+  ) => PaymentUtils.generateDefaultInstallmentInfo(binNumber, amount);
 
   Future<String> _postSoap(String soapAction, String body) async {
     final url = '${_config.baseUrl}${ParamEndpoints.servicePath}';

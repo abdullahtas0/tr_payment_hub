@@ -451,11 +451,12 @@ void main() {
   });
 
   group('Sipay callback verification (3.2.1)', () {
-    final vector = ((jsonDecode(
-      File('test/fixtures/kat/sipay.json').readAsStringSync(),
-    ) as Map<String, dynamic>)['vectors'] as List)
-        .cast<Map<String, dynamic>>()
-        .first;
+    final vector =
+        ((jsonDecode(File('test/fixtures/kat/sipay.json').readAsStringSync())
+                    as Map<String, dynamic>)['vectors']
+                as List)
+            .cast<Map<String, dynamic>>()
+            .first;
     final input = (vector['input'] as Map).cast<String, String>();
 
     test('KAT: documented Hash v2 vector verifies', () {
@@ -493,14 +494,14 @@ void main() {
     }
 
     Map<String, dynamic> signedCallback() => {
-          'payment_status': input['payment_status'],
-          'total': input['total'],
-          'invoice_id': input['invoice_id'],
-          'order_id': input['order_id'],
-          'currency_code': input['currency_code'],
-          'hash_key': vector['expected'],
-          'status': 'success',
-        };
+      'payment_status': input['payment_status'],
+      'total': input['total'],
+      'invoice_id': input['invoice_id'],
+      'order_id': input['order_id'],
+      'currency_code': input['currency_code'],
+      'hash_key': vector['expected'],
+      'status': 'success',
+    };
 
     tearDown(() => provider?.dispose());
 
@@ -620,36 +621,36 @@ void main() {
 }
 
 PaymentRequest _createTestRequest() => const PaymentRequest(
-      orderId: 'ORDER_123',
-      amount: 100,
-      card: CardInfo(
-        cardHolderName: 'John Doe',
-        cardNumber: '5528790000000008',
-        expireMonth: '12',
-        expireYear: '2030',
-        cvc: '123',
-      ),
-      buyer: BuyerInfo(
-        id: 'BUYER_123',
-        name: 'John',
-        surname: 'Doe',
-        email: 'john@example.com',
-        phone: '+905551234567',
-        ip: '127.0.0.1',
-        city: 'Istanbul',
-        country: 'Turkey',
-        address: 'Test Address',
-      ),
-      basketItems: [
-        BasketItem(
-          id: 'ITEM_1',
-          name: 'Test Product',
-          category: 'Electronics',
-          price: 100,
-          itemType: ItemType.physical,
-        ),
-      ],
-    );
+  orderId: 'ORDER_123',
+  amount: 100,
+  card: CardInfo(
+    cardHolderName: 'John Doe',
+    cardNumber: '5528790000000008',
+    expireMonth: '12',
+    expireYear: '2030',
+    cvc: '123',
+  ),
+  buyer: BuyerInfo(
+    id: 'BUYER_123',
+    name: 'John',
+    surname: 'Doe',
+    email: 'john@example.com',
+    phone: '+905551234567',
+    ip: '127.0.0.1',
+    city: 'Istanbul',
+    country: 'Turkey',
+    address: 'Test Address',
+  ),
+  basketItems: [
+    BasketItem(
+      id: 'ITEM_1',
+      name: 'Test Product',
+      category: 'Electronics',
+      price: 100,
+      itemType: ItemType.physical,
+    ),
+  ],
+);
 
 class _SipayFakeClient implements NetworkClient {
   _SipayFakeClient({required this.statusBody, this.statusCode = 200});
@@ -677,8 +678,7 @@ class _SipayFakeClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) async =>
-      _respond(url);
+  }) async => _respond(url);
 
   @override
   Future<NetworkResponse> postForm(
@@ -686,16 +686,14 @@ class _SipayFakeClient implements NetworkClient {
     Map<String, String>? headers,
     Map<String, String>? fields,
     Duration? timeout,
-  }) async =>
-      _respond(url);
+  }) async => _respond(url);
 
   @override
   Future<NetworkResponse> get(
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) async =>
-      _respond(url);
+  }) async => _respond(url);
 
   @override
   Future<NetworkResponse> put(
@@ -703,16 +701,14 @@ class _SipayFakeClient implements NetworkClient {
     Map<String, String>? headers,
     dynamic body,
     Duration? timeout,
-  }) async =>
-      _respond(url);
+  }) async => _respond(url);
 
   @override
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
     Duration? timeout,
-  }) async =>
-      _respond(url);
+  }) async => _respond(url);
 
   @override
   void dispose() {}

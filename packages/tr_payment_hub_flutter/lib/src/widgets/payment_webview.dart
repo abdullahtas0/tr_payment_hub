@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:tr_payment_hub/tr_payment_hub.dart';
+
 import 'payment_webview_result.dart';
 import 'payment_webview_theme.dart';
 
@@ -81,9 +82,9 @@ class PaymentWebView extends StatefulWidget {
     this.onResult,
     this.showAppBar = true,
   }) : assert(
-          htmlContent != null || redirectUrl != null,
-          'Either htmlContent or redirectUrl must be provided',
-        );
+         htmlContent != null || redirectUrl != null,
+         'Either htmlContent or redirectUrl must be provided',
+       );
 
   /// HTML content to render in the WebView.
   ///
@@ -240,7 +241,8 @@ class _PaymentWebViewState extends State<PaymentWebView> {
 
     // Wrap in basic HTML structure if needed
     if (!htmlContent.toLowerCase().contains('<html')) {
-      htmlContent = '''
+      htmlContent =
+          '''
 <!DOCTYPE html>
 <html>
 <head>
@@ -354,26 +356,26 @@ $htmlContent
   }
 
   Widget _buildAppBar(ThemeData theme) => AppBar(
-        backgroundColor: _theme.appBarColor ?? theme.primaryColor,
-        title: Text(
-          _theme.appBarTitle ?? '3D Secure Doğrulama',
-          style: _theme.appBarTitleStyle,
-        ),
-        leading: _theme.showCloseButton
-            ? IconButton(
-                icon: Icon(_theme.closeButtonIcon ?? Icons.close),
-                onPressed: _handleCancel,
-              )
-            : null,
-        automaticallyImplyLeading: false,
-      );
+    backgroundColor: _theme.appBarColor ?? theme.primaryColor,
+    title: Text(
+      _theme.appBarTitle ?? '3D Secure Doğrulama',
+      style: _theme.appBarTitleStyle,
+    ),
+    leading: _theme.showCloseButton
+        ? IconButton(
+            icon: Icon(_theme.closeButtonIcon ?? Icons.close),
+            onPressed: _handleCancel,
+          )
+        : null,
+    automaticallyImplyLeading: false,
+  );
 
   Widget _buildProgressBar() => LinearProgressIndicator(
-        backgroundColor: Colors.grey.shade200,
-        valueColor: AlwaysStoppedAnimation<Color>(
-          _theme.progressColor ?? Theme.of(context).primaryColor,
-        ),
-      );
+    backgroundColor: Colors.grey.shade200,
+    valueColor: AlwaysStoppedAnimation<Color>(
+      _theme.progressColor ?? Theme.of(context).primaryColor,
+    ),
+  );
 
   Widget _buildBody(ThemeData theme) {
     if (_hasError) {
@@ -403,7 +405,8 @@ $htmlContent
             const SizedBox(height: 16),
             Text(
               _theme.loadingText ?? 'Yükleniyor...',
-              style: _theme.loadingTextStyle ??
+              style:
+                  _theme.loadingTextStyle ??
                   theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.secondary,
                   ),
@@ -426,16 +429,9 @@ $htmlContent
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: theme.colorScheme.error,
-            ),
+            Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
             const SizedBox(height: 16),
-            Text(
-              'Sayfa yüklenemedi',
-              style: theme.textTheme.titleLarge,
-            ),
+            Text('Sayfa yüklenemedi', style: theme.textTheme.titleLarge),
             if (_errorMessage != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -488,28 +484,28 @@ class _PaymentWebViewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: !showConfirmOnCancel,
-        // ignore: deprecated_member_use
-        onPopInvoked: (didPop) async {
-          if (didPop) return;
+    canPop: !showConfirmOnCancel,
+    // ignore: deprecated_member_use
+    onPopInvoked: (didPop) async {
+      if (didPop) return;
 
-          final shouldPop = await _showCancelConfirmation(context);
-          if (shouldPop && context.mounted) {
-            Navigator.of(context).pop(const PaymentWebViewResult.cancelled());
-          }
-        },
-        child: Scaffold(
-          body: SafeArea(
-            child: PaymentWebView(
-              htmlContent: htmlContent,
-              redirectUrl: redirectUrl,
-              callbackUrl: callbackUrl,
-              theme: theme,
-              timeout: timeout,
-            ),
-          ),
+      final shouldPop = await _showCancelConfirmation(context);
+      if (shouldPop && context.mounted) {
+        Navigator.of(context).pop(const PaymentWebViewResult.cancelled());
+      }
+    },
+    child: Scaffold(
+      body: SafeArea(
+        child: PaymentWebView(
+          htmlContent: htmlContent,
+          redirectUrl: redirectUrl,
+          callbackUrl: callbackUrl,
+          theme: theme,
+          timeout: timeout,
         ),
-      );
+      ),
+    ),
+  );
 
   Future<bool> _showCancelConfirmation(BuildContext context) async {
     final result = await showDialog<bool>(

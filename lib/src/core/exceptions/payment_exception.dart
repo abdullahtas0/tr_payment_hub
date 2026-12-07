@@ -47,7 +47,8 @@ class PaymentException implements Exception {
     return PaymentException(
       code:
           json['errorCode'] as String? ?? json['code'] as String? ?? 'unknown',
-      message: json['errorMessage'] as String? ??
+      message:
+          json['errorMessage'] as String? ??
           json['message'] as String? ??
           'Unknown error',
       providerCode: json['providerCode'] as String?,
@@ -66,15 +67,15 @@ class PaymentException implements Exception {
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: code,
-        message: message,
-        providerCode: providerCode,
-        providerMessage:
-            providerMessage != null ? _sanitizeMessage(providerMessage) : null,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: code,
+    message: message,
+    providerCode: providerCode,
+    providerMessage: providerMessage != null
+        ? _sanitizeMessage(providerMessage)
+        : null,
+    provider: provider,
+  );
 
   // ============================================
   // Factory Constructors - Common Errors
@@ -85,107 +86,99 @@ class PaymentException implements Exception {
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'insufficient_funds',
-        message: 'Yetersiz bakiye',
-        providerCode: providerCode,
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'insufficient_funds',
+    message: 'Yetersiz bakiye',
+    providerCode: providerCode,
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// Invalid card details / geçersiz kart.
   factory PaymentException.invalidCard({
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'invalid_card',
-        message: 'Geçersiz kart bilgisi',
-        providerCode: providerCode,
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'invalid_card',
+    message: 'Geçersiz kart bilgisi',
+    providerCode: providerCode,
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// Expired card / süresi dolmuş kart.
   factory PaymentException.expiredCard({
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'expired_card',
-        message: 'Kartın süresi dolmuş',
-        providerCode: providerCode,
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'expired_card',
+    message: 'Kartın süresi dolmuş',
+    providerCode: providerCode,
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// Invalid CVV / geçersiz CVV.
   factory PaymentException.invalidCVV({
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'invalid_cvv',
-        message: 'Geçersiz CVV',
-        providerCode: providerCode,
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'invalid_cvv',
+    message: 'Geçersiz CVV',
+    providerCode: providerCode,
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// Transaction declined / işlem reddedildi.
   factory PaymentException.declined({
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'declined',
-        message: 'İşlem reddedildi',
-        providerCode: providerCode,
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'declined',
+    message: 'İşlem reddedildi',
+    providerCode: providerCode,
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// 3D Secure verification failed / 3DS başarısız.
   factory PaymentException.threeDSFailed({
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'threeds_failed',
-        message: '3D Secure doğrulaması başarısız',
-        providerCode: providerCode,
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'threeds_failed',
+    message: '3D Secure doğrulaması başarısız',
+    providerCode: providerCode,
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// Network error / bağlantı hatası.
   factory PaymentException.networkError({
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'network_error',
-        message: 'Bağlantı hatası',
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'network_error',
+    message: 'Bağlantı hatası',
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// Configuration error / yapılandırma hatası.
   factory PaymentException.configError({
     required String message,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'config_error',
-        message: message,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'config_error',
+    message: message,
+    provider: provider,
+  );
 
   /// Operation timed out / zaman aşımı.
   factory PaymentException.timeout({ProviderType? provider}) =>
@@ -200,26 +193,25 @@ class PaymentException implements Exception {
     String? providerCode,
     String? providerMessage,
     ProviderType? provider,
-  }) =>
-      PaymentException(
-        code: 'unknown_error',
-        message: 'Bilinmeyen bir hata oluştu',
-        providerCode: providerCode,
-        providerMessage: providerMessage,
-        provider: provider,
-      );
+  }) => PaymentException(
+    code: 'unknown_error',
+    message: 'Bilinmeyen bir hata oluştu',
+    providerCode: providerCode,
+    providerMessage: providerMessage,
+    provider: provider,
+  );
 
   /// Converts this exception to a JSON-compatible map.
   ///
   /// Useful for serializing errors to send over network or for logging.
   Map<String, dynamic> toJson() => {
-        'errorCode': code,
-        'errorMessage': message,
-        if (providerCode != null) 'providerCode': providerCode,
-        if (providerMessage != null) 'providerMessage': providerMessage,
-        if (provider != null) 'provider': provider!.name,
-        'success': false,
-      };
+    'errorCode': code,
+    'errorMessage': message,
+    if (providerCode != null) 'providerCode': providerCode,
+    if (providerMessage != null) 'providerMessage': providerMessage,
+    if (provider != null) 'provider': provider!.name,
+    'success': false,
+  };
 
   /// Canonical machine readable error code (e.g. `invalid_hash`).
   final String code;
@@ -256,7 +248,8 @@ class PaymentException implements Exception {
   ///
   /// **UYARI:** Bu metod hassas bilgiler içerebilir.
   /// Sadece geliştirme/debug amaçlı kullanın, production log'larına yazmayın.
-  String get debugInfo => 'PaymentException(code: $code, message: $message, '
+  String get debugInfo =>
+      'PaymentException(code: $code, message: $message, '
       'providerCode: $providerCode, providerMessage: $providerMessage, '
       'provider: $provider)';
 
@@ -280,10 +273,7 @@ class PaymentException implements Exception {
     );
 
     // Remove file paths (Unix style)
-    sanitized = sanitized.replaceAll(
-      RegExp(r'/(?:[\w\-./]+)+'),
-      '[PATH]',
-    );
+    sanitized = sanitized.replaceAll(RegExp(r'/(?:[\w\-./]+)+'), '[PATH]');
 
     // Remove file paths (Windows style)
     sanitized = sanitized.replaceAll(
@@ -292,10 +282,7 @@ class PaymentException implements Exception {
     );
 
     // Remove stack trace patterns
-    sanitized = sanitized.replaceAll(
-      RegExp(r'at\s+[\w.$<>]+\([^)]*\)'),
-      '',
-    );
+    sanitized = sanitized.replaceAll(RegExp(r'at\s+[\w.$<>]+\([^)]*\)'), '');
 
     // Remove common sensitive patterns
     sanitized = sanitized.replaceAll(

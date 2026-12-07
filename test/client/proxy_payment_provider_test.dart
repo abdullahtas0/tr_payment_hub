@@ -95,10 +95,7 @@ void main() {
 
         if (path.contains('/status/')) {
           return http.Response(
-            jsonEncode({
-              'success': true,
-              'status': 'success',
-            }),
+            jsonEncode({'success': true, 'status': 'success'}),
             200,
           );
         }
@@ -192,10 +189,7 @@ void main() {
       await provider.initializeWithProvider(ProviderType.iyzico);
 
       final result = await provider.refund(
-        const RefundRequest(
-          transactionId: 'TXN_123',
-          amount: 50,
-        ),
+        const RefundRequest(transactionId: 'TXN_123', amount: 50),
       );
 
       expect(result.isSuccess, true);
@@ -222,14 +216,16 @@ void main() {
     });
 
     test('should handle backend errors', () async {
-      final errorClient = MockClient((request) async => http.Response(
+      final errorClient = MockClient(
+        (request) async => http.Response(
           jsonEncode({
             'success': false,
             'errorCode': 'insufficient_funds',
             'errorMessage': 'Yetersiz bakiye',
           }),
           400,
-        ));
+        ),
+      );
 
       final errorProvider = ProxyPaymentProvider(
         config: const ProxyConfig(baseUrl: 'https://api.test.com/payment'),
@@ -334,14 +330,8 @@ void main() {
         const ProxyConfig(baseUrl: 'http://localhost:3000').validate(),
         true,
       );
-      expect(
-        const ProxyConfig(baseUrl: '').validate(),
-        false,
-      );
-      expect(
-        const ProxyConfig(baseUrl: 'invalid-url').validate(),
-        false,
-      );
+      expect(const ProxyConfig(baseUrl: '').validate(), false);
+      expect(const ProxyConfig(baseUrl: 'invalid-url').validate(), false);
     });
 
     test('should merge headers', () {
@@ -371,33 +361,33 @@ void main() {
 }
 
 PaymentRequest _createTestRequest() => const PaymentRequest(
-    orderId: 'TEST_ORDER',
-    amount: 100,
-    card: CardInfo(
-      cardHolderName: 'Test User',
-      cardNumber: '5528790000000008',
-      expireMonth: '12',
-      expireYear: '2030',
-      cvc: '123',
+  orderId: 'TEST_ORDER',
+  amount: 100,
+  card: CardInfo(
+    cardHolderName: 'Test User',
+    cardNumber: '5528790000000008',
+    expireMonth: '12',
+    expireYear: '2030',
+    cvc: '123',
+  ),
+  buyer: BuyerInfo(
+    id: 'BUYER_1',
+    name: 'Test',
+    surname: 'User',
+    email: 'test@example.com',
+    phone: '+905551234567',
+    ip: '127.0.0.1',
+    city: 'Istanbul',
+    country: 'Turkey',
+    address: 'Test Address',
+  ),
+  basketItems: [
+    BasketItem(
+      id: 'ITEM_1',
+      name: 'Test Product',
+      category: 'Test',
+      price: 100,
+      itemType: ItemType.physical,
     ),
-    buyer: BuyerInfo(
-      id: 'BUYER_1',
-      name: 'Test',
-      surname: 'User',
-      email: 'test@example.com',
-      phone: '+905551234567',
-      ip: '127.0.0.1',
-      city: 'Istanbul',
-      country: 'Turkey',
-      address: 'Test Address',
-    ),
-    basketItems: [
-      BasketItem(
-        id: 'ITEM_1',
-        name: 'Test Product',
-        category: 'Test',
-        price: 100,
-        itemType: ItemType.physical,
-      ),
-    ],
-  );
+  ],
+);

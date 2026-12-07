@@ -47,13 +47,13 @@ class CardInfo {
   ///
   /// Note: Be cautious when deserializing card data from external sources.
   factory CardInfo.fromJson(Map<String, dynamic> json) => CardInfo(
-        cardHolderName: json['cardHolderName'] as String,
-        cardNumber: json['cardNumber'] as String,
-        expireMonth: json['expireMonth'] as String,
-        expireYear: json['expireYear'] as String,
-        cvc: json['cvc'] as String,
-        saveCard: json['saveCard'] as bool? ?? false,
-      );
+    cardHolderName: json['cardHolderName'] as String,
+    cardNumber: json['cardNumber'] as String,
+    expireMonth: json['expireMonth'] as String,
+    expireYear: json['expireYear'] as String,
+    cvc: json['cvc'] as String,
+    saveCard: json['saveCard'] as bool? ?? false,
+  );
 
   /// Name as printed on the card.
   ///
@@ -255,28 +255,28 @@ class CardInfo {
     'This method exposes raw card data and should only be used internally for API calls.',
   )
   Map<String, dynamic> toJson() => {
-        'cardHolderName': cardHolderName,
-        'cardNumber': cardNumber,
-        'expireMonth': expireMonth,
-        'expireYear': expireYear,
-        'cvc': cvc,
-        'saveCard': saveCard,
-      };
+    'cardHolderName': cardHolderName,
+    'cardNumber': cardNumber,
+    'expireMonth': expireMonth,
+    'expireYear': expireYear,
+    'cvc': cvc,
+    'saveCard': saveCard,
+  };
 
   /// Safe JSON representation for logging.
   ///
   /// Masks sensitive data (card number and CVC) for secure logging.
   /// Use this instead of [toJson] when logging card information.
   Map<String, dynamic> toSafeJson() => {
-        'cardHolderName': cardHolderName,
-        'cardNumber': maskedNumber,
-        'expireMonth': expireMonth,
-        'expireYear': expireYear,
-        'cvc': '***',
-        'saveCard': saveCard,
-        'binNumber': binNumber,
-        'lastFourDigits': lastFourDigits,
-      };
+    'cardHolderName': cardHolderName,
+    'cardNumber': maskedNumber,
+    'expireMonth': expireMonth,
+    'expireYear': expireYear,
+    'cvc': '***',
+    'saveCard': saveCard,
+    'binNumber': binNumber,
+    'lastFourDigits': lastFourDigits,
+  };
 
   /// Creates a copy of this instance with the given fields replaced.
   CardInfo copyWith({
@@ -286,15 +286,14 @@ class CardInfo {
     String? expireYear,
     String? cvc,
     bool? saveCard,
-  }) =>
-      CardInfo(
-        cardHolderName: cardHolderName ?? this.cardHolderName,
-        cardNumber: cardNumber ?? this.cardNumber,
-        expireMonth: expireMonth ?? this.expireMonth,
-        expireYear: expireYear ?? this.expireYear,
-        cvc: cvc ?? this.cvc,
-        saveCard: saveCard ?? this.saveCard,
-      );
+  }) => CardInfo(
+    cardHolderName: cardHolderName ?? this.cardHolderName,
+    cardNumber: cardNumber ?? this.cardNumber,
+    expireMonth: expireMonth ?? this.expireMonth,
+    expireYear: expireYear ?? this.expireYear,
+    cvc: cvc ?? this.cvc,
+    saveCard: saveCard ?? this.saveCard,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -310,13 +309,13 @@ class CardInfo {
 
   @override
   int get hashCode => Object.hash(
-        cardHolderName,
-        cardNumber,
-        expireMonth,
-        expireYear,
-        cvc,
-        saveCard,
-      );
+    cardHolderName,
+    cardNumber,
+    expireMonth,
+    expireYear,
+    cvc,
+    saveCard,
+  );
 
   @override
   String toString() =>

@@ -234,7 +234,8 @@ class BinInfo {
   final bool force3DS;
 
   @override
-  String toString() => 'BinInfo(bin: $binNumber, type: $cardType, '
+  String toString() =>
+      'BinInfo(bin: $binNumber, type: $cardType, '
       'association: $cardAssociation, bank: $bankName)';
 }
 

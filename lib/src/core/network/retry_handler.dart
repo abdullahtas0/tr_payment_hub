@@ -63,17 +63,15 @@ class RetryConfig {
   );
 
   @override
-  String toString() => 'RetryConfig(maxAttempts: $maxAttempts, '
+  String toString() =>
+      'RetryConfig(maxAttempts: $maxAttempts, '
       'initialDelay: ${initialDelay.inMilliseconds}ms, '
       'backoffMultiplier: $backoffMultiplier)';
 }
 
 /// Callback type for retry events
-typedef RetryCallback = void Function(
-  int attempt,
-  Object error,
-  Duration delay,
-);
+typedef RetryCallback =
+    void Function(int attempt, Object error, Duration delay);
 
 /// Retry handler with exponential backoff and jitter
 ///
@@ -90,9 +88,7 @@ typedef RetryCallback = void Function(
 /// ```
 class RetryHandler {
   /// Creates a retry handler with the given configuration
-  RetryHandler({
-    this.config = const RetryConfig(),
-  });
+  RetryHandler({this.config = const RetryConfig()});
 
   /// Retry configuration
   final RetryConfig config;
@@ -140,8 +136,8 @@ class RetryHandler {
         await Future<void>.delayed(actualDelay);
 
         // Calculate next delay with exponential backoff
-        final nextDelayMs =
-            (delay.inMilliseconds * config.backoffMultiplier).round();
+        final nextDelayMs = (delay.inMilliseconds * config.backoffMultiplier)
+            .round();
         delay = Duration(
           milliseconds: min(nextDelayMs, config.maxDelay.inMilliseconds),
         );

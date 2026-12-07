@@ -190,11 +190,14 @@ void main() async {
 
   // Kart markası tespiti
   print(
-      'Visa: ${CardValidator.detectCardBrand("4111111111111111").displayName}');
+    'Visa: ${CardValidator.detectCardBrand("4111111111111111").displayName}',
+  );
   print(
-      'Amex: ${CardValidator.detectCardBrand("374245455400126").displayName}');
+    'Amex: ${CardValidator.detectCardBrand("374245455400126").displayName}',
+  );
   print(
-      'Troy: ${CardValidator.detectCardBrand("9792000000000001").displayName}');
+    'Troy: ${CardValidator.detectCardBrand("9792000000000001").displayName}',
+  );
   print('');
 
   // ----------------------------------------
