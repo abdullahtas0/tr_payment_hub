@@ -80,6 +80,16 @@ jobs:
       - name: Test
         run: flutter test
 
+      # Goldens are rendered on Linux; when one differs, the rendered
+      # images are kept for review (and for re-baselining).
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: packages/tr_payment_hub_flutter/test/**/failures/
+          if-no-files-found: ignore
+
   sandbox:
     name: Provider sandbox (runs only when secrets exist)
     runs-on: ubuntu-latest
