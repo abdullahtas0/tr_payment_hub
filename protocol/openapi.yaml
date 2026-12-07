@@ -1,0 +1,268 @@
+openapi: 3.1.0
+info:
+  title: TR Payment Hub checkout protocol
+  version: 1.0.0
+  description: |
+    HTTP protocol between an app (for example the Flutter `TrCheckout`
+    widget), a merchant backend running `TrPaymentServer`, and the payment
+    provider. Card data never passes through the app or the merchant
+    backend: the session returns a hosted payment page (PayTR iFrame,
+    iyzico Checkout Form).
+
+    The amount of a session always comes from the merchant's server-side
+    order (`OrderLookup`); the `amount` in a create request is only compared
+    with it.
+
+    Merchant webhooks are signed with
+    `Trph-Signature: t=<unix seconds>,v1=<hex HMAC_SHA256(secret, "<t>.<body>")>`
+    and must be rejected when `t` is more than 5 minutes away from now.
+  license:
+    name: MIT
+paths:
+  /v1/sessions:
+    post:
+      operationId: createSession
+      summary: Create a checkout session (idempotent by idempotencyKey)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSessionRequest'}
+      responses:
+        '200':
+          description: The session (existing one for a repeated idempotencyKey)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CheckoutSession'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /v1/sessions/{id}:
+    get:
+      operationId: getSession
+      summary: Read a session
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The session
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CheckoutSession'}
+        '404': {$ref: '#/components/responses/Error'}
+  /v1/sessions/{id}/refunds:
+    post:
+      operationId: refundSession
+      summary: Refund a succeeded session (full or partial)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateRefundRequest'}
+      responses:
+        '200':
+          description: The session after the refund
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CheckoutSession'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /v1/providers/{provider}/callback:
+    post:
+      operationId: providerCallback
+      summary: Provider notification / callback (PayTR notification URL, iyzico Checkout Form callbackUrl)
+      description: |
+        The body is what the provider posts (form encoded). It is verified
+        with the provider formula (PayTR hash, iyzico signed retrieve) and
+        the amount is compared with the session. Duplicate callbacks do not
+        change the session again.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Provider'}
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: {type: object, additionalProperties: {type: string}}
+      responses:
+        '200':
+          description: Accepted (PayTR expects the plain text `OK`)
+          content:
+            text/plain:
+              schema: {type: string}
+        '400': {$ref: '#/components/responses/Error'}
+  /v1/capabilities:
+    get:
+      operationId: getCapabilities
+      summary: Capabilities of the configured providers
+      responses:
+        '200':
+          description: Capability tables
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CapabilitiesResponse'}
+components:
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Provider:
+      type: string
+      enum: [iyzico, paytr, param, sipay]
+    Currency:
+      type: string
+      enum: [TRY, USD, EUR, GBP]
+    Money:
+      type: object
+      additionalProperties: false
+      required: [minor, currency]
+      properties:
+        minor: {type: integer, description: Amount in minor units (kuruş)}
+        currency: {$ref: '#/components/schemas/Currency'}
+    PaymentStatus:
+      type: string
+      enum: [created, requiresAction, processing, succeeded, failed, unknown, refunded, partiallyRefunded, canceled]
+    BuyerIdentity:
+      type: object
+      additionalProperties: false
+      required: [type, value]
+      properties:
+        type: {type: string, enum: [tckn, passport]}
+        value: {type: string}
+    Buyer:
+      type: object
+      additionalProperties: false
+      required: [id, name, surname, email, phone, ip, city, country, address]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        surname: {type: string}
+        email: {type: string}
+        phone: {type: string}
+        ip: {type: string}
+        city: {type: string}
+        country: {type: string}
+        address: {type: string}
+        zipCode: {type: string}
+        identityNumber: {type: string, deprecated: true}
+        identity: {$ref: '#/components/schemas/BuyerIdentity'}
+    BasketItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, category, unitPrice, itemType, quantity]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        category: {type: string}
+        unitPrice: {$ref: '#/components/schemas/Money'}
+        itemType: {type: string, enum: [physical, virtual]}
+        quantity: {type: integer}
+    CreateSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [orderId, amount, buyer, basket, returnUrl, idempotencyKey]
+      properties:
+        orderId: {type: string}
+        amount: {$ref: '#/components/schemas/Money'}
+        buyer: {$ref: '#/components/schemas/Buyer'}
+        basket:
+          type: array
+          items: {$ref: '#/components/schemas/BasketItem'}
+        returnUrl: {type: string}
+        idempotencyKey: {type: string}
+        providerHint: {$ref: '#/components/schemas/Provider'}
+    NextAction:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type: {type: string, enum: [redirect, none]}
+        url: {type: string}
+    CheckoutSession:
+      type: object
+      additionalProperties: false
+      required: [id, orderId, status, amount, provider, nextAction, createdAt]
+      properties:
+        id: {type: string}
+        orderId: {type: string}
+        status: {$ref: '#/components/schemas/PaymentStatus'}
+        amount: {$ref: '#/components/schemas/Money'}
+        provider: {$ref: '#/components/schemas/Provider'}
+        nextAction: {$ref: '#/components/schemas/NextAction'}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        refundedAmount: {$ref: '#/components/schemas/Money'}
+        failureCode: {type: string}
+    CreateRefundRequest:
+      type: object
+      additionalProperties: false
+      required: [idempotencyKey]
+      properties:
+        idempotencyKey: {type: string}
+        amount: {$ref: '#/components/schemas/Money'}
+        reason: {type: string}
+    WebhookEvent:
+      type: object
+      additionalProperties: false
+      required: [id, type, data, createdAt]
+      properties:
+        id: {type: string}
+        type:
+          type: string
+          enum: [session.succeeded, session.failed, session.refunded, session.unknown]
+        data: {$ref: '#/components/schemas/CheckoutSession'}
+        createdAt: {type: string, format: date-time}
+    CapabilityStatus:
+      type: object
+      additionalProperties: false
+      required: [support, reason]
+      properties:
+        support:
+          type: string
+          enum: [supported, unavailable, requiresActivation, experimental, unknown]
+        reason: {type: string}
+    CapabilitiesResponse:
+      type: object
+      additionalProperties: false
+      required: [providers]
+      properties:
+        providers:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {$ref: '#/components/schemas/CapabilityStatus'}
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {type: string}
+            message: {type: string}
+webhooks:
+  sessionEvent:
+    post:
+      summary: Merchant webhook (signed with Trph-Signature)
+      parameters:
+        - name: Trph-Signature
+          in: header
+          required: true
+          schema: {type: string, example: 't=1765110000,v1=5f2b...'}
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WebhookEvent'}
+      responses:
+        '200': {description: Received}

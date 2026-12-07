@@ -162,6 +162,10 @@ export 'src/core/payment_provider.dart';
 export 'src/core/state/payment_state.dart';
 // Utils
 export 'src/core/utils/payment_utils.dart';
+// Protocol v1
+export 'src/protocol/checkout_session.dart';
+export 'src/protocol/next_action.dart';
+export 'src/protocol/webhook_event.dart';
 // Providers
 export 'src/providers/iyzico/iyzico_provider.dart';
 export 'src/providers/paytr/paytr_provider.dart';

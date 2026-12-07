@@ -89,6 +89,10 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
 - iyzico Checkout Form (`createHostedCheckout`, `retrieveHostedCheckout`),
   `cancelPayment` (`PaymentCancellation`) and
   `verifyWebhookSignature` for `X-IYZ-SIGNATURE-V3`.
+- Checkout protocol v1: `protocol/openapi.yaml` and the Dart types
+  `CheckoutSession`, `CreateSessionRequest`, `CreateRefundRequest`,
+  `NextAction`, `WebhookEvent` and `WebhookSignature` (`Trph-Signature`,
+  5 minute tolerance), also exported as `package:tr_payment_hub/protocol.dart`.
 - `idempotencyKey` on `PaymentRequest` and `RefundRequest` (a UUID v4 is
   generated when omitted), `generateUuidV4()` and `RequestSafety`.
 
