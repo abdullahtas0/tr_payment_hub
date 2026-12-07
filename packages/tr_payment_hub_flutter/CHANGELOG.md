@@ -15,3 +15,10 @@
   an app restart (`CheckoutResumeStore`, stored with `shared_preferences`).
 - `PaymentWebView` matches the callback URL exactly instead of by prefix
   (`https://shop.com.evil/...` no longer matches `https://shop.com`).
+- `TrCheckoutTheme` (colors, corner radius, title) and `TrCheckoutStrings`
+  (Turkish and English, chosen by locale, overridable) for the hosted page
+  and the `TrCheckoutLoadingView`, `TrCheckoutErrorView` and
+  `TrCheckoutVerifyingView` screens. The screens announce themselves to
+  screen readers (live regions, a header on the error screen) and their
+  buttons meet the 48 dp tap target guideline. A main-frame load error
+  shows the error screen with retry.

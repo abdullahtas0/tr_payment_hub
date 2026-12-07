@@ -7,6 +7,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'checkout_client.dart';
 import 'checkout_resume_store.dart';
+import 'checkout_strings.dart';
+import 'checkout_theme.dart';
+import 'checkout_views.dart';
 
 /// Where the provider's hosted payment page is shown.
 enum TrCheckoutPresentation {
@@ -30,13 +33,37 @@ enum HostedPageResult {
   failedToOpen,
 }
 
-/// Shows [pageUrl] and completes when [isReturnUrl] accepts a navigation or
-/// the customer closes the page. Replace it to customize the presentation.
+/// Shows [HostedPageRequest.pageUrl] and completes when
+/// [HostedPageRequest.isReturnUrl] accepts a navigation or the customer
+/// closes the page. Replace it to customize the presentation.
 typedef HostedPageOpener = Future<HostedPageResult> Function(
   BuildContext context,
-  Uri pageUrl,
-  bool Function(Uri url) isReturnUrl,
+  HostedPageRequest request,
 );
+
+/// What a [HostedPageOpener] shows.
+@immutable
+class HostedPageRequest {
+  /// Creates a request.
+  const HostedPageRequest({
+    required this.pageUrl,
+    required this.isReturnUrl,
+    this.theme = const TrCheckoutTheme(),
+    this.strings,
+  });
+
+  /// Hosted payment page.
+  final Uri pageUrl;
+
+  /// Accepts the return URL.
+  final bool Function(Uri url) isReturnUrl;
+
+  /// Look.
+  final TrCheckoutTheme theme;
+
+  /// Texts; defaults to the context locale.
+  final TrCheckoutStrings? strings;
+}
 
 /// Whether [candidate] is [expected]: scheme, host, port and path must be
 /// equal; query and fragment are ignored. A prefix match is not enough
@@ -84,6 +111,10 @@ abstract final class TrCheckout {
   /// [pollTimeout]; if it is still not final the outcome is
   /// [CheckoutPending]. The session id is kept in [resumeStore] until the
   /// outcome is final, see [resumePending].
+  ///
+  /// [theme] and [strings] style the page, loading, error and verifying
+  /// screens; [strings] defaults to Turkish for a Turkish locale and
+  /// English otherwise.
   static Future<CheckoutOutcome> present(
     BuildContext context, {
     required TrCheckoutClient client,
@@ -94,6 +125,8 @@ abstract final class TrCheckout {
     CheckoutResumeStore resumeStore = const SharedPreferencesResumeStore(),
     Duration pollTimeout = const Duration(seconds: 30),
     HostedPageOpener? opener,
+    TrCheckoutTheme theme = const TrCheckoutTheme(),
+    TrCheckoutStrings? strings,
   }) async {
     await resumeStore.write(sessionId);
 
@@ -122,8 +155,12 @@ abstract final class TrCheckout {
       final returnUrls = [returnUrl, ...extraReturnUrls];
       page = await open(
         context,
-        Uri.parse(pageUrl),
-        (url) => returnUrls.any((r) => matchesReturnUrl(url, r)),
+        HostedPageRequest(
+          pageUrl: Uri.parse(pageUrl),
+          isReturnUrl: (url) => returnUrls.any((r) => matchesReturnUrl(url, r)),
+          theme: theme,
+          strings: strings,
+        ),
       );
     }
 
@@ -137,6 +174,7 @@ abstract final class TrCheckout {
         outcome = context.mounted
             ? await _withVerifyingRoute(
                 context,
+                TrCheckoutVerifyingView(theme: theme, strings: strings),
                 () => _poll(client, sessionId, pollTimeout),
               )
             : await _poll(client, sessionId, pollTimeout);
@@ -243,13 +281,14 @@ abstract final class TrCheckout {
 
   static Future<T> _withVerifyingRoute<T>(
     BuildContext context,
+    Widget view,
     Future<T> Function() body,
   ) async {
     final navigator = Navigator.of(context);
     final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const PopScope(canPop: false, child: _VerifyingView()),
+      builder: (_) => PopScope(canPop: false, child: view),
     );
     unawaited(navigator.push(route));
     try {
@@ -262,14 +301,12 @@ abstract final class TrCheckout {
   /// Default [HostedPageOpener]: a full-screen in-app WebView.
   static Future<HostedPageResult> webViewOpener(
     BuildContext context,
-    Uri pageUrl,
-    bool Function(Uri url) isReturnUrl,
+    HostedPageRequest request,
   ) async {
     final result = await Navigator.of(context).push<HostedPageResult>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) =>
-            HostedCheckoutPage(pageUrl: pageUrl, isReturnUrl: isReturnUrl),
+        builder: (_) => HostedCheckoutPage(request: request),
       ),
     );
     return result ?? HostedPageResult.closedByUser;
@@ -279,8 +316,7 @@ abstract final class TrCheckout {
   /// the app comes back to the foreground.
   static Future<HostedPageResult> externalBrowserOpener(
     BuildContext context,
-    Uri pageUrl,
-    bool Function(Uri url) isReturnUrl,
+    HostedPageRequest request,
   ) async {
     final back = Completer<HostedPageResult>();
     var left = false;
@@ -292,7 +328,7 @@ abstract final class TrCheckout {
     );
     try {
       final opened = await launchUrl(
-        pageUrl,
+        request.pageUrl,
         mode: LaunchMode.externalApplication,
       );
       if (!opened) return HostedPageResult.failedToOpen;
@@ -310,17 +346,10 @@ abstract final class TrCheckout {
 /// with [HostedPageResult.closedByUser] when the customer closes it.
 class HostedCheckoutPage extends StatefulWidget {
   /// Creates the page.
-  const HostedCheckoutPage({
-    required this.pageUrl,
-    required this.isReturnUrl,
-    super.key,
-  });
+  const HostedCheckoutPage({required this.request, super.key});
 
-  /// Hosted payment page.
-  final Uri pageUrl;
-
-  /// Accepts the return URL.
-  final bool Function(Uri url) isReturnUrl;
+  /// Page URL, return URL check, theme and texts.
+  final HostedPageRequest request;
 
   @override
   State<HostedCheckoutPage> createState() => _HostedCheckoutPageState();
@@ -329,7 +358,10 @@ class HostedCheckoutPage extends StatefulWidget {
 class _HostedCheckoutPageState extends State<HostedCheckoutPage> {
   late final WebViewController _controller;
   bool _loading = true;
+  bool _failed = false;
   bool _done = false;
+
+  HostedPageRequest get _request => widget.request;
 
   @override
   void initState() {
@@ -344,21 +376,23 @@ class _HostedCheckoutPageState extends State<HostedCheckoutPage> {
             return NavigationDecision.navigate;
           },
           onUrlChange: (change) => _check(change.url),
-          onPageStarted: (url) {
-            _check(url);
-            if (mounted) setState(() => _loading = true);
-          },
+          onPageStarted: _check,
           onPageFinished: (_) {
             if (mounted) setState(() => _loading = false);
           },
+          onWebResourceError: (error) {
+            if ((error.isForMainFrame ?? true) && mounted) {
+              setState(() => _failed = true);
+            }
+          },
         ),
       )
-      ..loadRequest(widget.pageUrl);
+      ..loadRequest(_request.pageUrl);
   }
 
   void _check(String? url) {
     final uri = url == null ? null : Uri.tryParse(url);
-    if (uri != null && widget.isReturnUrl(uri)) {
+    if (uri != null && _request.isReturnUrl(uri)) {
       _finish(HostedPageResult.returned);
     }
   }
@@ -369,50 +403,61 @@ class _HostedCheckoutPageState extends State<HostedCheckoutPage> {
     Navigator.of(context).pop(result);
   }
 
-  @override
-  Widget build(BuildContext context) => PopScope<HostedPageResult>(
-    canPop: false,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _finish(HostedPageResult.closedByUser);
-    },
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Güvenli ödeme'),
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          key: const Key('trph-close'),
-          icon: const Icon(Icons.close),
-          tooltip: 'Kapat',
-          onPressed: () => _finish(HostedPageResult.closedByUser),
-        ),
-      ),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: _controller),
-          if (_loading) const LinearProgressIndicator(),
-        ],
-      ),
-    ),
-  );
-}
-
-class _VerifyingView extends StatelessWidget {
-  const _VerifyingView();
+  void _retry() {
+    setState(() {
+      _failed = false;
+      _loading = true;
+    });
+    _controller.loadRequest(_request.pageUrl);
+  }
 
   @override
-  Widget build(BuildContext context) => const Center(
-    child: Card(
-      child: Padding(
-        padding: EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Ödeme doğrulanıyor…'),
-          ],
+  Widget build(BuildContext context) {
+    final theme = _request.theme;
+    final strings = _request.strings ?? TrCheckoutStrings.of(context);
+    final resolved = theme.resolve(Theme.of(context));
+    return PopScope<HostedPageResult>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _finish(HostedPageResult.closedByUser);
+      },
+      child: Scaffold(
+        backgroundColor: resolved.background,
+        appBar: AppBar(
+          backgroundColor: resolved.background,
+          foregroundColor: resolved.foreground,
+          title: Text(
+            theme.title ?? strings.pageTitle,
+            style: theme.titleTextStyle,
+          ),
+          automaticallyImplyLeading: false,
+          leading: IconButton(
+            key: const Key('trph-close'),
+            icon: const Icon(Icons.close),
+            tooltip: strings.close,
+            onPressed: () => _finish(HostedPageResult.closedByUser),
+          ),
         ),
+        body: _failed
+            ? TrCheckoutErrorView(
+                theme: theme,
+                strings: strings,
+                onRetry: _retry,
+                onClose: () => _finish(HostedPageResult.closedByUser),
+              )
+            : Stack(
+                children: [
+                  WebViewWidget(controller: _controller),
+                  if (_loading)
+                    Positioned.fill(
+                      child: TrCheckoutLoadingView(
+                        theme: theme,
+                        strings: strings,
+                      ),
+                    ),
+                ],
+              ),
       ),
-    ),
-  );
+    );
+  }
 }

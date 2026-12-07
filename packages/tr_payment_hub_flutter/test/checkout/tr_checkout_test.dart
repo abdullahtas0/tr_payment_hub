@@ -83,10 +83,13 @@ class _FakeController extends PlatformWebViewController {
   _FakeController(super.params) : super.implementation();
 
   Uri? loaded;
+  var loads = 0;
 
   @override
-  Future<void> loadRequest(LoadRequestParams params) async =>
-      loaded = params.uri;
+  Future<void> loadRequest(LoadRequestParams params) async {
+    loaded = params.uri;
+    loads++;
+  }
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -102,6 +105,8 @@ class _FakeNavigationDelegate extends PlatformNavigationDelegate {
 
   NavigationRequestCallback? onNavigationRequest;
   PageEventCallback? onPageStarted;
+  PageEventCallback? onPageFinished;
+  WebResourceErrorCallback? onWebResourceError;
 
   /// Simulates the page navigating to [url]; returns the decision.
   Future<NavigationDecision> navigate(String url) async {
@@ -122,7 +127,13 @@ class _FakeNavigationDelegate extends PlatformNavigationDelegate {
       this.onPageStarted = onPageStarted;
 
   @override
-  Future<void> setOnPageFinished(PageEventCallback onPageFinished) async {}
+  Future<void> setOnPageFinished(PageEventCallback onPageFinished) async =>
+      this.onPageFinished = onPageFinished;
+
+  @override
+  Future<void> setOnWebResourceError(
+    WebResourceErrorCallback onWebResourceError,
+  ) async => this.onWebResourceError = onWebResourceError;
 
   @override
   Future<void> setOnUrlChange(UrlChangeCallback onUrlChange) async {}
@@ -247,14 +258,14 @@ void main() {
       // While the session is still processing, the app shows that it is
       // verifying the payment.
       await _pumpFor(tester, const Duration(milliseconds: 300));
-      expect(find.text('Ödeme doğrulanıyor…'), findsOneWidget);
+      expect(find.byType(TrCheckoutVerifyingView), findsOneWidget);
       expect(done.isCompleted, isFalse);
 
       await _pumpFor(tester, const Duration(seconds: 2));
       final outcome = await done.future;
       expect(outcome, isA<CheckoutSucceeded>());
       expect(find.byType(HostedCheckoutPage), findsNothing);
-      expect(find.text('Ödeme doğrulanıyor…'), findsNothing);
+      expect(find.byType(TrCheckoutVerifyingView), findsNothing);
       // initial read, processing, succeeded
       expect(backend.requests, hasLength(3));
       expect(await store.read(), isNull);
@@ -361,6 +372,64 @@ void main() {
       );
       expect(find.byType(HostedCheckoutPage), findsNothing);
       expect(await done.future, isA<CheckoutSucceeded>());
+    });
+  });
+
+  group('HostedCheckoutPage', () {
+    testWidgets('shows loading until the page finished, an error view with '
+        'retry on a load error', (tester) async {
+      final backend = _Backend([PaymentStatus.requiresAction]);
+      final done = await _start(
+        tester,
+        backend.client(),
+        InMemoryResumeStore(),
+      );
+      expect(find.byType(TrCheckoutLoadingView), findsOneWidget);
+      expect(find.bySemanticsLabel('Loading the payment page'), findsOneWidget);
+
+      platform.delegate!.onPageFinished!(_pageUrl);
+      await _pumpFor(tester);
+      expect(find.byType(TrCheckoutLoadingView), findsNothing);
+
+      platform.delegate!.onWebResourceError!(
+        const WebResourceError(
+          errorCode: -2,
+          description: 'net::ERR_INTERNET_DISCONNECTED',
+          isForMainFrame: true,
+        ),
+      );
+      await _pumpFor(tester);
+      expect(find.byType(TrCheckoutErrorView), findsOneWidget);
+      expect(platform.controller!.loads, 1);
+
+      await tester.tap(find.text('Try again'));
+      await _pumpFor(tester);
+      expect(find.byType(TrCheckoutErrorView), findsNothing);
+      expect(find.byType(TrCheckoutLoadingView), findsOneWidget);
+      expect(platform.controller!.loads, 2);
+
+      await tester.tap(find.byTooltip('Close'));
+      await _pumpFor(tester);
+      expect(await done.future, isA<CheckoutCanceledByUser>());
+    });
+
+    testWidgets('a sub-resource error does not replace the page', (
+      tester,
+    ) async {
+      await _start(
+        tester,
+        _Backend([PaymentStatus.requiresAction]).client(),
+        InMemoryResumeStore(),
+      );
+      platform.delegate!.onWebResourceError!(
+        const WebResourceError(
+          errorCode: -2,
+          description: 'image failed',
+          isForMainFrame: false,
+        ),
+      );
+      await _pumpFor(tester);
+      expect(find.byType(TrCheckoutErrorView), findsNothing);
     });
   });
 
