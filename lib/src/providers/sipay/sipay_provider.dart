@@ -314,58 +314,59 @@ class SipayProvider implements PaymentProvider {
       );
     }
 
-    // Callback'ten gelen verileri doğrula
-    final status = callbackData['status']?.toString() ?? '';
+    // 1) Signature is mandatory (fail closed).
     final invoiceId = callbackData['invoice_id']?.toString() ?? transactionId;
-    final orderId = callbackData['order_id']?.toString();
-    final receivedHash = callbackData['hash_key']?.toString();
+    final orderId = callbackData['order_id']?.toString() ?? '';
+    final receivedHash = callbackData['hash_key']?.toString() ?? '';
 
-    // Hash doğrulama (opsiyonel)
-    if (receivedHash != null && receivedHash.isNotEmpty) {
-      final isValid = _auth.verifyCallbackHash(
-        invoiceId: invoiceId,
-        orderId: orderId ?? '',
-        status: status,
-        receivedHash: receivedHash,
-      );
-
-      if (!isValid) {
-        _recordMetric(
-          MetricNames.threeDSCompleteFailed,
-          tags: {'error_code': 'invalid_hash'},
+    final isValid = receivedHash.isNotEmpty &&
+        _auth.verifyCallbackHash(
+          paymentStatus: callbackData['payment_status']?.toString() ?? '',
+          total: callbackData['total']?.toString() ?? '',
+          invoiceId: invoiceId,
+          orderId: orderId,
+          currencyCode: callbackData['currency_code']?.toString() ?? '',
+          receivedHash: receivedHash,
         );
-        throw const PaymentException(
-          code: 'invalid_hash',
-          message: 'Callback hash doğrulaması başarısız',
-          provider: ProviderType.sipay,
-        );
-      }
-    }
 
-    // Status kontrolü
-    if (status == 'success' || status == 'completed') {
-      final amount = _parseDouble(callbackData['amount']?.toString());
-      _recordMetric(MetricNames.threeDSCompleteSuccess, value: amount);
-      return PaymentResult.success(
-        transactionId: orderId ?? invoiceId,
-        amount: amount,
-        paidAmount: _parseDouble(callbackData['total']?.toString()),
-        rawResponse: callbackData,
-      );
-    } else {
+    if (!isValid) {
       _recordMetric(
         MetricNames.threeDSCompleteFailed,
-        tags: {
-          'error_code': callbackData['error_code']?.toString() ?? 'failed',
-        },
+        tags: {'error_code': 'invalid_hash'},
       );
-      return PaymentResult.failure(
-        errorCode: callbackData['error_code']?.toString() ?? 'failed',
-        errorMessage:
-            callbackData['error_message']?.toString() ?? 'Ödeme başarısız',
+      throw const PaymentException(
+        code: 'invalid_hash',
+        message: 'Callback hash doğrulaması başarısız',
+        provider: ProviderType.sipay,
+      );
+    }
+
+    // 2) The status field in the callback is never trusted. The outcome comes
+    // from a server-side status query; if it fails, an exception is thrown.
+    final status = await getPaymentStatus(invoiceId);
+
+    if (status == PaymentStatus.success) {
+      final amount = _parseDouble(callbackData['total']?.toString());
+      _recordMetric(MetricNames.threeDSCompleteSuccess, value: amount);
+      return PaymentResult.success(
+        transactionId: orderId.isNotEmpty ? orderId : invoiceId,
+        amount: amount,
+        paidAmount: amount,
         rawResponse: callbackData,
       );
     }
+
+    final errorCode = status == PaymentStatus.pending ? 'pending' : 'failed';
+    _recordMetric(
+      MetricNames.threeDSCompleteFailed,
+      tags: {'error_code': errorCode},
+    );
+    return PaymentResult.failure(
+      errorCode: errorCode,
+      errorMessage:
+          callbackData['error_message']?.toString() ?? 'Ödeme başarısız',
+      rawResponse: callbackData,
+    );
   }
 
   @override
@@ -468,12 +469,9 @@ class SipayProvider implements PaymentProvider {
       merchantKey: _config.merchantKey,
     );
 
-    try {
-      final response = await _post(SipayEndpoints.status, body);
-      return SipayMapper.fromStatusResponse(response);
-    } catch (_) {
-      return PaymentStatus.failed;
-    }
+    // Errors are not swallowed: an unknown status must never look "failed".
+    final response = await _post(SipayEndpoints.status, body);
+    return SipayMapper.fromStatusResponse(response);
   }
 
   // ============================================

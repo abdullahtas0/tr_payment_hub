@@ -322,29 +322,22 @@ class ParamProvider implements PaymentProvider {
       );
     }
 
-    // Callback'ten gelen sonucu kontrol et
-    final status = callbackData['Sonuc']?.toString() ?? '';
-    final message = callbackData['Sonuc_Str']?.toString() ?? '';
-
-    if (ParamErrorMapper.isSuccess(status)) {
-      final amount = _parseAmount(callbackData['Tutar']?.toString());
-      _recordMetric(MetricNames.threeDSCompleteSuccess, value: amount);
-      return PaymentResult.success(
-        transactionId: callbackData['Dekont_ID']?.toString() ?? transactionId,
-        amount: amount,
-        rawResponse: callbackData,
-      );
-    } else {
-      _recordMetric(
-        MetricNames.threeDSCompleteFailed,
-        tags: {'error_code': status},
-      );
-      return PaymentResult.failure(
-        errorCode: status,
-        errorMessage: message,
-        rawResponse: callbackData,
-      );
-    }
+    // The callback's `Sonuc` field is not signed, so it cannot be trusted.
+    // Completing a 3DS payment requires verifying `islemHash`/`mdStatus` and
+    // calling TP_WMD_Pay. Those formulas could not be verified against the
+    // official Param documentation, so this flow is disabled (fail closed)
+    // until it can be certified.
+    _recordMetric(
+      MetricNames.threeDSCompleteFailed,
+      tags: {'error_code': 'provider_unverified'},
+    );
+    throw const PaymentException(
+      code: 'provider_unverified',
+      message:
+          'Param 3DS completion is disabled in 3.2.1 for security reasons: '
+          'the callback signature could not be verified.',
+      provider: ProviderType.param,
+    );
   }
 
   @override
@@ -585,14 +578,6 @@ class ParamProvider implements PaymentProvider {
   /// Formats amount to cents string using PaymentUtils
   String _formatAmount(double amount) =>
       PaymentUtils.amountToCentsString(amount);
-
-  /// Parses cents amount from API response
-  double _parseAmount(String? value) {
-    if (value == null || value.isEmpty) return 0;
-    // Param returns amount in cents, so we parse and divide by 100
-    final cents = PaymentUtils.parseAmount(value);
-    return cents / 100;
-  }
 
   /// Uses shared PaymentUtils for default installment info
   InstallmentInfo _generateDefaultInstallmentInfo(

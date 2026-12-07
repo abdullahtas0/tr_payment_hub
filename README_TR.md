@@ -13,8 +13,12 @@ Türkiye ödeme sistemleri için birleşik Flutter/Dart kütüphanesi.
 |-----------|-------|---------|-----|--------|------|--------------|
 | iyzico    | ✅ Stabil | Evet | Evet | Evet | Evet | Evet |
 | PayTR     | ✅ Stabil | Evet | Evet | Evet | Evet | Hayır |
-| Param     | ✅ Stabil | Evet | Evet | Evet | Evet | Hayır |
-| Sipay     | ✅ Stabil | Evet | Evet | Evet | Evet | Evet |
+| Param     | ⚠️ Deneysel | Evet | Devre dışı¹ | Evet | Evet | Hayır |
+| Sipay     | ⚠️ Deneysel | Evet | Evet² | Evet | Evet | Evet |
+
+¹ Param 3DS tamamlama 3.2.1'de güvenlik nedeniyle devre dışı: callback imzası resmî dokümanla doğrulanamadı, bu yüzden `complete3DSPayment` `PaymentException(code: 'provider_unverified')` fırlatır.
+
+² Sipay 3DS tamamlama geçerli bir `hash_key` ister; sonuç callback'teki durum alanından değil, sunucu tarafı durum sorgusundan alınır.
 
 ## Özellikler
 
