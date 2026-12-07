@@ -51,6 +51,47 @@ class LogSanitizer {
   static final _passwordPattern =
       RegExp(r'(password\s*[:=]\s*)[^\s,}"]+', caseSensitive: false);
 
+  /// Card numbers written in groups separated by spaces or dashes
+  /// (e.g. `4111 1111 1111 1111`, `4111-1111-1111-1111`).
+  static final _groupedCardPattern = RegExp(r'\b\d{4}(?:[ -]\d{2,6}){2,4}\b');
+
+  /// Key fragments that mark a value as sensitive (case-insensitive,
+  /// substring match on the key).
+  static const _sensitiveKeyFragments = [
+    'card',
+    'cc_no',
+    'cvv',
+    'cvc',
+    'secret',
+    'salt',
+    'password',
+    'token',
+    'hash_key',
+    'api_key',
+    'apikey',
+    'merchant_key',
+    'merchantkey',
+    'tckn',
+    'identity',
+    'kk_no',
+    'guid',
+  ];
+
+  /// XML elements whose text content is sensitive, e.g. `<KK_CVC>123</KK_CVC>`.
+  static final _xmlSensitivePattern = RegExp(
+    r'<([\w:]*(?:card|kk_no|kk_sk|cvv|cvc|password|secret|salt|token|guid|'
+    r'hash_key|api_key|tckn|identity)[\w:]*)>([^<]*)</\1>',
+    caseSensitive: false,
+  );
+
+  /// `"key":"value"`, `key=value` pairs whose key is sensitive.
+  static final _keyValueSensitivePattern = RegExp(
+    r'''(["']?[\w-]*(?:secret|salt|password|token|hash_key|api_key|'''
+    r'''merchant_key|cc_no|cvv|cvc|tckn)[\w-]*["']?\s*[:=]\s*["']?)'''
+    r'''([^"'&,\s}<]+)''',
+    caseSensitive: false,
+  );
+
   /// Kart numarasını maskele: 552879XXXXXX0008
   ///
   /// İlk 6 hane (BIN) ve son 4 hane görünür, aradakiler 'X' ile maskelenir.
@@ -79,6 +120,25 @@ class LogSanitizer {
   /// Note: Uses cached RegExp patterns for better performance.
   static String sanitize(String input) {
     var output = input;
+
+    // XML element values (e.g. Param SOAP: <KK_CVC>, <CLIENT_PASSWORD>).
+    output = output.replaceAllMapped(
+      _xmlSensitivePattern,
+      (m) => '<${m[1]}>***MASKED***</${m[1]}>',
+    );
+
+    // Generic "key": "value" / key=value pairs with sensitive keys.
+    output = output.replaceAllMapped(
+      _keyValueSensitivePattern,
+      (m) => '${m[1]}***MASKED***',
+    );
+
+    // Card numbers written with spaces or dashes.
+    output = output.replaceAllMapped(_groupedCardPattern, (m) {
+      final digits = m[0]!.replaceAll(_cardCleanPattern, '');
+      if (digits.length < 13 || digits.length > 19) return m[0]!;
+      return maskCardNumber(digits);
+    });
 
     // Kart numarası maskeleme (13-19 haneli sayılar)
     // Pattern: 4 digit + 5-11 digit (middle) + 4 digit = 13-19 total
@@ -154,6 +214,16 @@ class LogSanitizer {
     'secret',
   ];
 
+  /// Whether [key] names a sensitive value (case-insensitive).
+  static bool _isSensitiveKey(String key) {
+    final lower = key.toLowerCase();
+    if (_sensitiveKeys.any((k) => k.toLowerCase() == lower)) return true;
+    if (lower == 'pan' || lower.endsWith('_pan') || lower.startsWith('pan_')) {
+      return true;
+    }
+    return _sensitiveKeyFragments.any(lower.contains);
+  }
+
   /// JSON map'ten hassas verileri temizle
   ///
   /// [maxDepth] parameter controls the maximum recursion depth for nested maps.
@@ -171,37 +241,37 @@ class LogSanitizer {
     int currentDepth,
     int maxDepth,
   ) {
-    // Prevent infinite recursion
-    if (currentDepth >= maxDepth) {
-      return Map<String, dynamic>.from(data);
-    }
-
     final sanitized = Map<String, dynamic>.from(data);
 
-    for (final key in _sensitiveKeys) {
-      if (sanitized.containsKey(key)) {
-        final value = sanitized[key];
-        if (value is String) {
-          final lowerKey = key.toLowerCase();
-          if (lowerKey.contains('card')) {
-            sanitized[key] = maskCardNumber(value);
-          } else if (lowerKey.contains('cv')) {
-            sanitized[key] = '***';
-          } else if (lowerKey.contains('api') ||
-              lowerKey.contains('secret') ||
-              lowerKey.contains('token') ||
-              lowerKey.contains('password')) {
-            sanitized[key] = '***MASKED***';
-          } else {
-            sanitized[key] = '**';
-          }
-        }
+    for (final key in sanitized.keys.toList()) {
+      if (!_isSensitiveKey(key)) continue;
+      final value = sanitized[key];
+      if (value == null || value is Map || value is List) {
+        if (value != null) sanitized[key] = '***MASKED***';
+        continue;
+      }
+      final lowerKey = key.toLowerCase();
+      final text = value.toString();
+      if (lowerKey.contains('cv')) {
+        sanitized[key] = '***';
+      } else if ((lowerKey.contains('card') && lowerKey.contains('number')) ||
+          lowerKey.contains('cc_no') ||
+          lowerKey.contains('kk_no') ||
+          lowerKey == 'pan') {
+        sanitized[key] = maskCardNumber(text);
+      } else if (lowerKey.contains('expire') || lowerKey.contains('expiry')) {
+        sanitized[key] = '**';
+      } else {
+        sanitized[key] = '***MASKED***';
       }
     }
 
     // Nested map'leri de temizle (with depth limit)
     for (final entry in sanitized.entries) {
-      if (entry.value is Map<String, dynamic>) {
+      if ((entry.value is Map || entry.value is List) &&
+          currentDepth + 1 >= maxDepth) {
+        sanitized[entry.key] = '[TRUNCATED]';
+      } else if (entry.value is Map<String, dynamic>) {
         sanitized[entry.key] = _sanitizeMapWithDepth(
           entry.value as Map<String, dynamic>,
           currentDepth + 1,
@@ -224,18 +294,16 @@ class LogSanitizer {
     List<dynamic> list,
     int currentDepth,
     int maxDepth,
-  ) {
-    if (currentDepth >= maxDepth) {
-      return List<dynamic>.from(list);
-    }
-
-    return list.map((item) {
-      if (item is Map<String, dynamic>) {
-        return _sanitizeMapWithDepth(item, currentDepth + 1, maxDepth);
-      } else if (item is List) {
-        return _sanitizeList(item, currentDepth + 1, maxDepth);
-      }
-      return item;
-    }).toList();
-  }
+  ) =>
+      list.map((item) {
+        if ((item is Map || item is List) && currentDepth + 1 >= maxDepth) {
+          return '[TRUNCATED]';
+        }
+        if (item is Map<String, dynamic>) {
+          return _sanitizeMapWithDepth(item, currentDepth + 1, maxDepth);
+        } else if (item is List) {
+          return _sanitizeList(item, currentDepth + 1, maxDepth);
+        }
+        return item;
+      }).toList();
 }
