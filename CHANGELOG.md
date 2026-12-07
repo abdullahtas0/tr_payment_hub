@@ -109,6 +109,10 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   signed iyzico retrieve), compared with the session amount and applied
   exactly once with one signed merchant webhook per state change;
   `unknown` sessions are resolved by querying the provider.
+- `trph` command line tool (`dart run tr_payment_hub:trph`, or
+  `dart pub global activate tr_payment_hub`) with the `init`, `mock`,
+  `verify`, `doctor` and `version` commands. Exit codes: 0 success,
+  1 a check failed, 64 usage error; colors honour `NO_COLOR`.
 
 ## [3.2.1] - 2026-12-07
 

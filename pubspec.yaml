@@ -23,6 +23,10 @@ dependencies:
   meta: ^1.11.0
   xml: ">=6.5.0 <8.0.0"
   shelf: ^1.4.3
+  args: ^2.7.0
+
+executables:
+  trph: trph
 
 dev_dependencies:
   test: ^1.33.0
