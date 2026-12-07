@@ -94,7 +94,7 @@ void main() async {
 
   final paymentRequest = PaymentRequest(
     orderId: 'TEST_${DateTime.now().millisecondsSinceEpoch}',
-    amount: 1, // Minimum tutar,
+    total: const Money.minor(100, Currency.tryLira), // Minimum tutar,
     card: const CardInfo(
       cardHolderName: 'Test User',
       cardNumber: '5528790000000008', // iyzico test kartı
@@ -132,7 +132,7 @@ void main() async {
         id: 'ITEM_1',
         name: 'Test Ürün',
         category: 'Test',
-        price: 1,
+        unitPrice: Money.minor(100, Currency.tryLira),
         itemType: ItemType.physical,
       ),
     ],
@@ -154,7 +154,10 @@ void main() async {
 
       try {
         final refundResult = await provider.refund(
-          RefundRequest(transactionId: result.transactionId!, amount: 1),
+          RefundRequest(
+            transactionId: result.transactionId!,
+            total: const Money.minor(100, Currency.tryLira),
+          ),
         );
 
         if (refundResult.isSuccess) {

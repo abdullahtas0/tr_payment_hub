@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0-dev.1] - unreleased
+
+Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
+
+### Breaking
+- The core package is pure Dart. Flutter widgets moved to the new
+  `tr_payment_hub_flutter` package.
+- Minimum Dart SDK is 3.10.
+- Amounts use the new `Money` type (integer minor units).
+  `PaymentRequest.total`/`paidTotal`, `RefundRequest.total` and
+  `BasketItem.unitPrice` replace the `double` fields; the old `double`
+  getters remain as deprecated.
+
+### Added
+- `Money` with `PaymentUtils.formatPaytrKurus`, `formatPaytrDecimal` and
+  `formatIyzico`.
+
 ## [3.2.1] - 2026-12-07
 
 Security release. All 3.x users should upgrade. No public API was removed.

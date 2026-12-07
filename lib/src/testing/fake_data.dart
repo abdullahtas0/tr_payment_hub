@@ -2,6 +2,7 @@ import '../core/enums.dart';
 import '../core/models/basket_item.dart';
 import '../core/models/buyer_info.dart';
 import '../core/models/card_info.dart';
+import '../core/models/money.dart';
 import '../core/models/payment_request.dart';
 import 'test_cards.dart';
 
@@ -211,7 +212,7 @@ class FakeBasketItem {
     id: 'ITEM_${DateTime.now().millisecondsSinceEpoch}',
     name: name ?? 'Test Physical Product',
     category: 'Electronics',
-    price: price,
+    unitPrice: Money.fromDouble(price, Currency.tryLira),
     quantity: quantity,
     itemType: ItemType.physical,
   );
@@ -225,7 +226,7 @@ class FakeBasketItem {
     id: 'ITEM_${DateTime.now().millisecondsSinceEpoch}',
     name: name ?? 'Test Virtual Product',
     category: 'Digital',
-    price: price,
+    unitPrice: Money.fromDouble(price, Currency.tryLira),
     quantity: quantity,
     itemType: ItemType.virtual,
   );
@@ -236,7 +237,7 @@ class FakeBasketItem {
         id: 'SUB_${DateTime.now().millisecondsSinceEpoch}',
         name: name ?? 'Monthly Subscription',
         category: 'Subscription',
-        price: price,
+        unitPrice: Money.fromDouble(price, Currency.tryLira),
         itemType: ItemType.virtual,
       );
 
@@ -250,7 +251,7 @@ class FakeBasketItem {
       id: 'ITEM_$index',
       name: 'Product ${index + 1}',
       category: 'Mixed',
-      price: pricePerItem,
+      unitPrice: Money.fromDouble(pricePerItem, Currency.tryLira),
       itemType: index.isEven ? ItemType.physical : ItemType.virtual,
     ),
   );
@@ -274,8 +275,7 @@ class FakePaymentRequest {
     Currency currency = Currency.tryLira,
   }) => PaymentRequest(
     orderId: 'ORDER_${DateTime.now().millisecondsSinceEpoch}',
-    amount: amount,
-    currency: currency,
+    total: Money.fromDouble(amount, currency),
     installment: installment,
     card: FakeCardInfo.valid(),
     buyer: FakeBuyerInfo.standard(),
@@ -290,9 +290,9 @@ class FakePaymentRequest {
     bool use3DS = true,
   }) => PaymentRequest(
     orderId: 'ORDER_${DateTime.now().millisecondsSinceEpoch}',
-    amount: amount,
-    paidPrice: amount * 1.03, // 3% installment fee
-    currency: currency,
+    total: Money.fromDouble(amount, currency),
+    // 3% installment fee
+    paidTotal: Money.fromDouble(amount * 1.03, currency),
     installment: installment,
     use3DS: use3DS,
     card: FakeCardInfo.valid(),
@@ -327,7 +327,7 @@ class FakePaymentRequest {
     int installment = 1,
   }) => PaymentRequest(
     orderId: 'ORDER_3DS_${DateTime.now().millisecondsSinceEpoch}',
-    amount: amount,
+    total: Money.fromDouble(amount, Currency.tryLira),
     installment: installment,
     use3DS: true,
     card: FakeCardInfo.threeDSRequired(),
@@ -338,7 +338,7 @@ class FakePaymentRequest {
   /// Creates a payment request with an expired card.
   static PaymentRequest expiredCard({double amount = 100}) => PaymentRequest(
     orderId: 'ORDER_EXP_${DateTime.now().millisecondsSinceEpoch}',
-    amount: amount,
+    total: Money.fromDouble(amount, Currency.tryLira),
     card: FakeCardInfo.expired(),
     buyer: FakeBuyerInfo.standard(),
     basketItems: [FakeBasketItem.physical(price: amount)],
@@ -348,7 +348,7 @@ class FakePaymentRequest {
   static PaymentRequest insufficientFunds({double amount = 100000}) =>
       PaymentRequest(
         orderId: 'ORDER_NSF_${DateTime.now().millisecondsSinceEpoch}',
-        amount: amount,
+        total: Money.fromDouble(amount, Currency.tryLira),
         card: FakeCardInfo.insufficientFunds(),
         buyer: FakeBuyerInfo.standard(),
         basketItems: [FakeBasketItem.physical(price: amount)],
@@ -357,7 +357,7 @@ class FakePaymentRequest {
   /// Creates a payment request with a Visa card.
   static PaymentRequest visa({double amount = 100}) => PaymentRequest(
     orderId: 'ORDER_VISA_${DateTime.now().millisecondsSinceEpoch}',
-    amount: amount,
+    total: Money.fromDouble(amount, Currency.tryLira),
     card: FakeCardInfo.visa(),
     buyer: FakeBuyerInfo.standard(),
     basketItems: [FakeBasketItem.physical(price: amount)],
@@ -366,7 +366,7 @@ class FakePaymentRequest {
   /// Creates a payment request with a Mastercard.
   static PaymentRequest mastercard({double amount = 100}) => PaymentRequest(
     orderId: 'ORDER_MC_${DateTime.now().millisecondsSinceEpoch}',
-    amount: amount,
+    total: Money.fromDouble(amount, Currency.tryLira),
     card: FakeCardInfo.mastercard(),
     buyer: FakeBuyerInfo.standard(),
     basketItems: [FakeBasketItem.physical(price: amount)],
@@ -375,7 +375,7 @@ class FakePaymentRequest {
   /// Creates a payment request with an AMEX card.
   static PaymentRequest amex({double amount = 100}) => PaymentRequest(
     orderId: 'ORDER_AMEX_${DateTime.now().millisecondsSinceEpoch}',
-    amount: amount,
+    total: Money.fromDouble(amount, Currency.tryLira),
     card: FakeCardInfo.amex(),
     buyer: FakeBuyerInfo.standard(),
     basketItems: [FakeBasketItem.physical(price: amount)],

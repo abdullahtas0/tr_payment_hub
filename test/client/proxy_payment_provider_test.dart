@@ -189,7 +189,10 @@ void main() {
       await provider.initializeWithProvider(ProviderType.iyzico);
 
       final result = await provider.refund(
-        const RefundRequest(transactionId: 'TXN_123', amount: 50),
+        const RefundRequest(
+          transactionId: 'TXN_123',
+          total: Money.minor(5000, Currency.tryLira),
+        ),
       );
 
       expect(result.isSuccess, true);
@@ -362,7 +365,7 @@ void main() {
 
 PaymentRequest _createTestRequest() => const PaymentRequest(
   orderId: 'TEST_ORDER',
-  amount: 100,
+  total: Money.minor(10000, Currency.tryLira),
   card: CardInfo(
     cardHolderName: 'Test User',
     cardNumber: '5528790000000008',
@@ -386,7 +389,7 @@ PaymentRequest _createTestRequest() => const PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 100,
+      unitPrice: Money.minor(10000, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],

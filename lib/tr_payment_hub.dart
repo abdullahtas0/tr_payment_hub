@@ -142,6 +142,7 @@ export 'src/core/models/basket_item.dart';
 export 'src/core/models/buyer_info.dart';
 export 'src/core/models/card_info.dart';
 export 'src/core/models/installment_info.dart';
+export 'src/core/models/money.dart';
 export 'src/core/models/payment_request.dart';
 export 'src/core/models/payment_result.dart';
 export 'src/core/models/refund_request.dart';

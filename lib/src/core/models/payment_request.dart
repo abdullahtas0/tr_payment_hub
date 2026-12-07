@@ -5,6 +5,7 @@ import '../exceptions/validation_exception.dart';
 import 'basket_item.dart';
 import 'buyer_info.dart';
 import 'card_info.dart';
+import 'money.dart';
 
 /// Address information for shipping or billing.
 ///
@@ -136,12 +137,11 @@ class PaymentRequest {
   /// Creates a new [PaymentRequest] instance.
   const PaymentRequest({
     required this.orderId,
-    required this.amount,
+    required this.total,
     required this.card,
     required this.buyer,
     required this.basketItems,
-    this.paidPrice,
-    this.currency = Currency.tryLira,
+    this.paidTotal,
     this.installment = 1,
     this.shippingAddress,
     this.billingAddress,
@@ -155,14 +155,10 @@ class PaymentRequest {
   /// Used for deserializing requests from backend or storage.
   factory PaymentRequest.fromJson(Map<String, dynamic> json) => PaymentRequest(
     orderId: json['orderId'] as String,
-    amount: (json['amount'] as num).toDouble(),
-    paidPrice: json['paidPrice'] != null
-        ? (json['paidPrice'] as num).toDouble()
+    total: _readMoney(json, 'total', legacyKey: 'amount'),
+    paidTotal: json['paidTotal'] != null || json['paidPrice'] != null
+        ? _readMoney(json, 'paidTotal', legacyKey: 'paidPrice')
         : null,
-    currency: Currency.values.firstWhere(
-      (c) => c.name == json['currency'],
-      orElse: () => Currency.tryLira,
-    ),
     installment: json['installment'] as int? ?? 1,
     card: CardInfo.fromJson(json['card'] as Map<String, dynamic>),
     buyer: BuyerInfo.fromJson(json['buyer'] as Map<String, dynamic>),
@@ -187,9 +183,8 @@ class PaymentRequest {
   // ignore: deprecated_member_use_from_same_package
   Map<String, dynamic> toJson() => {
     'orderId': orderId,
-    'amount': amount,
-    if (paidPrice != null) 'paidPrice': paidPrice,
-    'currency': currency.name,
+    'total': total.toJson(),
+    if (paidTotal != null) 'paidTotal': paidTotal!.toJson(),
     'installment': installment,
     // ignore: deprecated_member_use_from_same_package
     'card': card.toJson(),
@@ -207,18 +202,23 @@ class PaymentRequest {
   /// Must be unique for each payment attempt.
   final String orderId;
 
-  /// Total payment amount.
-  final double amount;
+  /// Total payment amount (basket total).
+  final Money total;
 
-  /// Discounted price (optional).
-  ///
-  /// If set, this amount will be charged instead of [amount].
-  final double? paidPrice;
+  /// Amount actually charged, if different from [total] (e.g. discount or
+  /// installment fee). Must use the same currency as [total].
+  final Money? paidTotal;
 
-  /// Currency for the payment.
-  ///
-  /// Defaults to [Currency.tryLira].
-  final Currency currency;
+  /// Currency of the payment (taken from [total]).
+  Currency get currency => total.currency;
+
+  /// Total payment amount as a `double`.
+  @Deprecated('Use total (Money). Will be removed in 5.0.')
+  double get amount => total.toDouble();
+
+  /// Charged amount as a `double`.
+  @Deprecated('Use paidTotal (Money). Will be removed in 5.0.')
+  double? get paidPrice => paidTotal?.toDouble();
 
   /// Number of installments.
   ///
@@ -256,12 +256,18 @@ class PaymentRequest {
   /// Additional metadata for the payment.
   final Map<String, dynamic>? metadata;
 
-  /// Effective price to charge.
-  ///
-  /// Returns [paidPrice] if set, otherwise [amount].
-  double get effectivePaidAmount => paidPrice ?? amount;
+  /// Effective amount to charge: [paidTotal] if set, otherwise [total].
+  Money get effectivePaidTotal => paidTotal ?? total;
+
+  /// Effective amount to charge as a `double`.
+  @Deprecated('Use effectivePaidTotal (Money). Will be removed in 5.0.')
+  double get effectivePaidAmount => effectivePaidTotal.toDouble();
+
+  /// Maximum allowed amount for a single payment, in minor units.
+  static const int maxAmountMinor = 99999999;
 
   /// Maximum allowed amount for a single payment
+  @Deprecated('Use maxAmountMinor. Will be removed in 5.0.')
   static const double maxAmount = 999999.99;
 
   /// Maximum allowed installment count
@@ -287,18 +293,21 @@ class PaymentRequest {
     final errors = <String>[];
 
     // Amount validation
-    if (amount <= 0) {
+    if (total.minor <= 0) {
       errors.add('amount must be greater than 0');
-    } else if (amount > maxAmount) {
-      errors.add('amount cannot exceed $maxAmount');
+    } else if (total.minor > maxAmountMinor) {
+      errors.add(
+        'amount cannot exceed ${Money.minor(maxAmountMinor, currency)}',
+      );
     }
 
-    // Paid price validation
-    if (paidPrice != null) {
-      if (paidPrice! <= 0) {
+    // Paid total validation
+    final paid = paidTotal;
+    if (paid != null) {
+      if (paid.currency != currency) {
+        errors.add('paidTotal currency must match total currency');
+      } else if (paid.minor <= 0) {
         errors.add('paidPrice must be greater than 0 if provided');
-      } else if (paidPrice! > amount) {
-        errors.add('paidPrice cannot exceed amount');
       }
     }
 
@@ -326,16 +335,19 @@ class PaymentRequest {
       errors.add('basketItems cannot be empty');
     } else {
       // Calculate basket total
-      final basketTotal = basketItems.fold<double>(
-        0,
-        (sum, item) => sum + (item.price * item.quantity),
-      );
-
-      // Allow small rounding differences (0.01)
-      if ((basketTotal - amount).abs() > 0.01) {
-        errors.add(
-          'basket items total ($basketTotal) must equal amount ($amount)',
+      final currencies = basketItems.map((i) => i.unitPrice.currency).toSet();
+      if (currencies.length != 1 || currencies.first != currency) {
+        errors.add('basket item currencies must match the total currency');
+      } else {
+        final basketTotal = basketItems.fold<Money>(
+          Money.zero(currency),
+          (sum, item) => sum + item.lineTotal,
         );
+        if (basketTotal != total) {
+          errors.add(
+            'basket items total ($basketTotal) must equal amount ($total)',
+          );
+        }
       }
 
       // Validate individual basket items
@@ -347,7 +359,7 @@ class PaymentRequest {
         if (item.name.isEmpty) {
           errors.add('basketItems[$i].name cannot be empty');
         }
-        if (item.price <= 0) {
+        if (item.unitPrice.minor <= 0) {
           errors.add('basketItems[$i].price must be greater than 0');
         }
         if (item.quantity < 1) {
@@ -371,9 +383,8 @@ class PaymentRequest {
   /// Creates a copy with the given fields replaced.
   PaymentRequest copyWith({
     String? orderId,
-    double? amount,
-    double? paidPrice,
-    Currency? currency,
+    Money? total,
+    Money? paidTotal,
     int? installment,
     CardInfo? card,
     BuyerInfo? buyer,
@@ -385,9 +396,8 @@ class PaymentRequest {
     Map<String, dynamic>? metadata,
   }) => PaymentRequest(
     orderId: orderId ?? this.orderId,
-    amount: amount ?? this.amount,
-    paidPrice: paidPrice ?? this.paidPrice,
-    currency: currency ?? this.currency,
+    total: total ?? this.total,
+    paidTotal: paidTotal ?? this.paidTotal,
     installment: installment ?? this.installment,
     card: card ?? this.card,
     buyer: buyer ?? this.buyer,
@@ -401,5 +411,23 @@ class PaymentRequest {
 
   @override
   String toString() =>
-      'PaymentRequest(orderId: $orderId, amount: $amount $currency, installment: $installment)';
+      'PaymentRequest(orderId: $orderId, total: $total, installment: $installment)';
+}
+
+/// Reads a [Money] from `json[key]` (`{"minor":..,"currency":..}`) or, for
+/// 3.x payloads, from a legacy decimal `json[legacyKey]` plus
+/// `json['currency']` (enum name).
+Money _readMoney(
+  Map<String, dynamic> json,
+  String key, {
+  required String legacyKey,
+}) {
+  final value = json[key];
+  if (value is Map<String, dynamic>) return Money.fromJson(value);
+  final legacy = json[legacyKey] as num;
+  final currency = Currency.values.firstWhere(
+    (c) => c.name == json['currency'],
+    orElse: () => Currency.tryLira,
+  );
+  return Money.fromDouble(legacy.toDouble(), currency);
 }

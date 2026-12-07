@@ -548,7 +548,12 @@ void main() {
       client = _RecordingClient('<html><body>Bakım</body></html>');
       await init(sandbox: true);
       await expectLater(
-        provider.refund(const RefundRequest(transactionId: 'SP1', amount: 1.5)),
+        provider.refund(
+          const RefundRequest(
+            transactionId: 'SP1',
+            total: Money.minor(150, Currency.tryLira),
+          ),
+        ),
         throwsA(
           isA<PaymentException>().having(
             (e) => e.code,
@@ -580,7 +585,10 @@ void main() {
       );
       await init(sandbox: true);
       await provider.refund(
-        const RefundRequest(transactionId: 'SP1', amount: 1.5),
+        const RefundRequest(
+          transactionId: 'SP1',
+          total: Money.minor(150, Currency.tryLira),
+        ),
       );
       expect(client.lastFields!['return_amount'], '1.50');
       // https://dev.paytr.com/en/iade-api :
@@ -764,7 +772,7 @@ void main() {
 
 PaymentRequest _createTestRequest() => const PaymentRequest(
   orderId: 'ORDER_123',
-  amount: 100,
+  total: Money.minor(10000, Currency.tryLira),
   card: CardInfo(
     cardHolderName: 'John Doe',
     cardNumber: '5528790000000008',
@@ -788,7 +796,7 @@ PaymentRequest _createTestRequest() => const PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Electronics',
-      price: 100,
+      unitPrice: Money.minor(10000, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],

@@ -278,8 +278,7 @@ void main() async {
 PaymentRequest _createTestRequest() {
   return PaymentRequest(
     orderId: 'ORDER_${DateTime.now().millisecondsSinceEpoch}',
-    amount: 100.0,
-    currency: Currency.tryLira,
+    total: Money.minor(10000, Currency.tryLira),
     installment: 1,
     card: CardInfo(
       cardHolderName: 'John Doe',
@@ -304,7 +303,7 @@ PaymentRequest _createTestRequest() {
         id: 'ITEM_1',
         name: 'Test Product',
         category: 'Electronics',
-        price: 100.0,
+        unitPrice: Money.minor(10000, Currency.tryLira),
         itemType: ItemType.physical,
       ),
     ],

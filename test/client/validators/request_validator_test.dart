@@ -26,21 +26,27 @@ void main() {
       });
 
       test('should reject zero amount', () {
-        final request = _createValidRequest().copyWith(amount: 0);
+        final request = _createValidRequest().copyWith(
+          total: const Money.minor(0, Currency.tryLira),
+        );
         final result = RequestValidator.validate(request);
 
         expect(result.hasError('amount'), true);
       });
 
       test('should reject negative amount', () {
-        final request = _createValidRequest().copyWith(amount: -100);
+        final request = _createValidRequest().copyWith(
+          total: const Money.minor(-10000, Currency.tryLira),
+        );
         final result = RequestValidator.validate(request);
 
         expect(result.hasError('amount'), true);
       });
 
       test('should reject very large amount', () {
-        final request = _createValidRequest().copyWith(amount: 9999999.99);
+        final request = _createValidRequest().copyWith(
+          total: const Money.minor(999999999, Currency.tryLira),
+        );
         final result = RequestValidator.validate(request);
 
         expect(result.hasError('amount'), true);
@@ -63,7 +69,7 @@ void main() {
       test('should reject empty basket', () {
         final request = PaymentRequest(
           orderId: 'TEST_ORDER',
-          amount: 100,
+          total: const Money.minor(10000, Currency.tryLira),
           card: _createValidCard(),
           buyer: _createValidBuyer(),
           basketItems: const [],
@@ -76,7 +82,10 @@ void main() {
       test('should reject basket total mismatch', () {
         final request = PaymentRequest(
           orderId: 'TEST_ORDER',
-          amount: 200, // Mismatch: basket total is 100
+          total: const Money.minor(
+            20000,
+            Currency.tryLira,
+          ), // Mismatch: basket total is 100
           card: _createValidCard(),
           buyer: _createValidBuyer(),
           basketItems: const [
@@ -84,7 +93,7 @@ void main() {
               id: 'ITEM_1',
               name: 'Test',
               category: 'Test',
-              price: 100,
+              unitPrice: Money.minor(10000, Currency.tryLira),
               itemType: ItemType.physical,
             ),
           ],
@@ -115,7 +124,7 @@ void main() {
       test('should validate basket item fields', () {
         final request = PaymentRequest(
           orderId: 'TEST_ORDER',
-          amount: 100,
+          total: const Money.minor(10000, Currency.tryLira),
           card: _createValidCard(),
           buyer: _createValidBuyer(),
           basketItems: const [
@@ -123,7 +132,7 @@ void main() {
               id: '', // Invalid
               name: '', // Invalid
               category: 'Test',
-              price: 0, // Invalid
+              unitPrice: Money.minor(0, Currency.tryLira), // Invalid
               itemType: ItemType.physical,
             ),
           ],
@@ -138,7 +147,7 @@ void main() {
       test('should return all errors at once', () {
         final request = PaymentRequest(
           orderId: '',
-          amount: -1,
+          total: const Money.minor(-100, Currency.tryLira),
           card: _createValidCard(),
           buyer: const BuyerInfo(
             id: '',
@@ -318,7 +327,7 @@ void main() {
 
 PaymentRequest _createValidRequest() => PaymentRequest(
   orderId: 'TEST_ORDER',
-  amount: 100,
+  total: const Money.minor(10000, Currency.tryLira),
   card: _createValidCard(),
   buyer: _createValidBuyer(),
   basketItems: const [
@@ -326,7 +335,7 @@ PaymentRequest _createValidRequest() => PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 100,
+      unitPrice: Money.minor(10000, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],

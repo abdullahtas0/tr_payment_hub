@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../enums.dart';
 import '../models/installment_info.dart';
+import '../models/money.dart';
 
 /// Shared utilities for payment providers.
 ///
@@ -267,5 +268,33 @@ class PaymentUtils {
     return cleanNumber.length >= length
         ? cleanNumber.substring(0, length)
         : cleanNumber;
+  }
+
+  // ============================================
+  // PROVIDER AMOUNT FORMATS (Money based)
+  // ============================================
+
+  /// PayTR iFrame/Direct token amount in kuruş, e.g. 1,50 TL -> `"150"`.
+  ///
+  /// Source: https://dev.paytr.com/en/iframe-api/iframe-api-1-adim
+  /// (`payment_amount` is the amount multiplied by 100).
+  static String formatPaytrKurus(Money amount) => amount.minor.toString();
+
+  /// PayTR decimal amount with a dot, e.g. 1,50 TL -> `"1.50"` (refund API).
+  ///
+  /// Source: https://dev.paytr.com/en/iade-api
+  static String formatPaytrDecimal(Money amount) => amount.toDecimalString();
+
+  /// iyzico price string with trailing fraction zeros removed, e.g.
+  /// 1,50 TL -> `"1.5"`, 1000 TL -> `"1000"`, 0,01 TL -> `"0.01"`.
+  ///
+  /// This is also the normalisation iyzico applies to `price`/`paidPrice`
+  /// when computing response signatures.
+  /// Source: https://docs.iyzico.com/en/advanced/response-signature-validation
+  static String formatIyzico(Money amount) {
+    var text = amount.toDecimalString();
+    text = text.replaceFirst(RegExp(r'0+$'), '');
+    if (text.endsWith('.')) text = text.substring(0, text.length - 1);
+    return text;
   }
 }

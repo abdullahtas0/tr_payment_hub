@@ -153,7 +153,7 @@ void main() {
 
 PaymentRequest _createTestRequest() => const PaymentRequest(
   orderId: 'TEST_ORDER',
-  amount: 100,
+  total: Money.minor(10000, Currency.tryLira),
   card: CardInfo(
     cardHolderName: 'Test User',
     cardNumber: '5528790000000008',
@@ -177,7 +177,7 @@ PaymentRequest _createTestRequest() => const PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 100,
+      unitPrice: Money.minor(10000, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],

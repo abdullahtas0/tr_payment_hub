@@ -289,13 +289,17 @@ void main() {
     });
 
     test('should reject negative amount', () {
-      final request = _createValidRequest().copyWith(amount: -100);
+      final request = _createValidRequest().copyWith(
+        total: const Money.minor(-10000, Currency.tryLira),
+      );
 
       expect(request.validate, throwsA(isA<ValidationException>()));
     });
 
     test('should reject zero amount', () {
-      final request = _createValidRequest().copyWith(amount: 0);
+      final request = _createValidRequest().copyWith(
+        total: const Money.minor(0, Currency.tryLira),
+      );
 
       expect(request.validate, throwsA(isA<ValidationException>()));
     });
@@ -327,7 +331,7 @@ void main() {
     test('should validate basket total matches amount', () {
       const request = PaymentRequest(
         orderId: 'ORDER_123',
-        amount: 100,
+        total: Money.minor(10000, Currency.tryLira),
         card: CardInfo(
           cardHolderName: 'John Doe',
           cardNumber: '5528790000000008',
@@ -351,7 +355,7 @@ void main() {
             id: 'ITEM_1',
             name: 'Product',
             category: 'Test',
-            price: 50,
+            unitPrice: Money.minor(5000, Currency.tryLira),
             itemType: ItemType.physical,
           ),
         ],
@@ -363,25 +367,37 @@ void main() {
 
   group('RefundRequest Validation', () {
     test('should validate valid refund request', () {
-      const request = RefundRequest(transactionId: 'TX123456', amount: 50);
+      const request = RefundRequest(
+        transactionId: 'TX123456',
+        total: Money.minor(5000, Currency.tryLira),
+      );
 
       request.validate();
     });
 
     test('should reject empty transaction ID', () {
-      const request = RefundRequest(transactionId: '', amount: 50);
+      const request = RefundRequest(
+        transactionId: '',
+        total: Money.minor(5000, Currency.tryLira),
+      );
 
       expect(() => request.validate(), throwsA(isA<ValidationException>()));
     });
 
     test('should reject negative amount', () {
-      const request = RefundRequest(transactionId: 'TX123456', amount: -50);
+      const request = RefundRequest(
+        transactionId: 'TX123456',
+        total: Money.minor(-5000, Currency.tryLira),
+      );
 
       expect(() => request.validate(), throwsA(isA<ValidationException>()));
     });
 
     test('should reject zero amount', () {
-      const request = RefundRequest(transactionId: 'TX123456', amount: 0);
+      const request = RefundRequest(
+        transactionId: 'TX123456',
+        total: Money.minor(0, Currency.tryLira),
+      );
 
       expect(() => request.validate(), throwsA(isA<ValidationException>()));
     });
@@ -390,7 +406,7 @@ void main() {
 
 PaymentRequest _createValidRequest() => const PaymentRequest(
   orderId: 'ORDER_123',
-  amount: 100,
+  total: Money.minor(10000, Currency.tryLira),
   card: CardInfo(
     cardHolderName: 'John Doe',
     cardNumber: '5528790000000008',
@@ -414,7 +430,7 @@ PaymentRequest _createValidRequest() => const PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 100,
+      unitPrice: Money.minor(10000, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],

@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../enums.dart';
+import 'money.dart';
 
 /// Represents a single item in the shopping basket.
 ///
@@ -35,7 +36,7 @@ class BasketItem {
     required this.id,
     required this.name,
     required this.category,
-    required this.price,
+    required this.unitPrice,
     required this.itemType,
     this.quantity = 1,
   });
@@ -47,7 +48,9 @@ class BasketItem {
     id: json['id'] as String,
     name: json['name'] as String,
     category: json['category'] as String,
-    price: (json['price'] as num).toDouble(),
+    unitPrice: json['unitPrice'] is Map<String, dynamic>
+        ? Money.fromJson(json['unitPrice'] as Map<String, dynamic>)
+        : Money.fromDouble((json['price'] as num).toDouble(), Currency.tryLira),
     itemType: ItemType.values.firstWhere(
       (e) => e.name == json['itemType'],
       orElse: () => ItemType.physical,
@@ -71,11 +74,12 @@ class BasketItem {
   /// Categories help with fraud detection and reporting.
   final String category;
 
-  /// Unit price of the item in the transaction currency.
-  ///
-  /// Must be greater than zero. For items with quantity > 1,
-  /// this is the price per unit, not the total.
-  final double price;
+  /// Price of one unit.
+  final Money unitPrice;
+
+  /// Unit price as a `double`.
+  @Deprecated('Use unitPrice (Money). Will be removed in 5.0.')
+  double get price => unitPrice.toDouble();
 
   /// Type of item being purchased.
   ///
@@ -88,17 +92,19 @@ class BasketItem {
   /// Defaults to 1. Must be at least 1.
   final int quantity;
 
-  /// Calculates the total price for this line item.
-  ///
-  /// Returns [price] multiplied by [quantity].
-  double get totalPrice => price * quantity;
+  /// Line total: [unitPrice] x [quantity].
+  Money get lineTotal => unitPrice * quantity;
+
+  /// Line total as a `double`.
+  @Deprecated('Use lineTotal (Money). Will be removed in 5.0.')
+  double get totalPrice => lineTotal.toDouble();
 
   /// Converts this instance to a JSON-compatible map.
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'category': category,
-    'price': price,
+    'unitPrice': unitPrice.toJson(),
     'itemType': itemType.name,
     'quantity': quantity,
   };
@@ -108,14 +114,14 @@ class BasketItem {
     String? id,
     String? name,
     String? category,
-    double? price,
+    Money? unitPrice,
     ItemType? itemType,
     int? quantity,
   }) => BasketItem(
     id: id ?? this.id,
     name: name ?? this.name,
     category: category ?? this.category,
-    price: price ?? this.price,
+    unitPrice: unitPrice ?? this.unitPrice,
     itemType: itemType ?? this.itemType,
     quantity: quantity ?? this.quantity,
   );
@@ -128,15 +134,15 @@ class BasketItem {
           id == other.id &&
           name == other.name &&
           category == other.category &&
-          price == other.price &&
+          unitPrice == other.unitPrice &&
           itemType == other.itemType &&
           quantity == other.quantity;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, category, price, itemType, quantity);
+      Object.hash(id, name, category, unitPrice, itemType, quantity);
 
   @override
   String toString() =>
-      'BasketItem(id: $id, name: $name, price: $price, qty: $quantity)';
+      'BasketItem(id: $id, name: $name, unitPrice: $unitPrice, qty: $quantity)';
 }

@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../enums.dart';
 import '../exceptions/validation_exception.dart';
+import 'money.dart';
 
 /// Request model for processing refunds.
 ///
@@ -41,8 +42,7 @@ class RefundRequest {
   /// Creates a new [RefundRequest] instance.
   const RefundRequest({
     required this.transactionId,
-    required this.amount,
-    this.currency = Currency.tryLira,
+    required this.total,
     this.ip,
     this.reason,
     this.metadata,
@@ -51,11 +51,15 @@ class RefundRequest {
   /// Creates a [RefundRequest] instance from a JSON map.
   factory RefundRequest.fromJson(Map<String, dynamic> json) => RefundRequest(
     transactionId: json['transactionId'] as String,
-    amount: (json['amount'] as num).toDouble(),
-    currency: Currency.values.firstWhere(
-      (e) => e.name == json['currency'],
-      orElse: () => Currency.tryLira,
-    ),
+    total: json['total'] is Map<String, dynamic>
+        ? Money.fromJson(json['total'] as Map<String, dynamic>)
+        : Money.fromDouble(
+            (json['amount'] as num).toDouble(),
+            Currency.values.firstWhere(
+              (e) => e.name == json['currency'],
+              orElse: () => Currency.tryLira,
+            ),
+          ),
     ip: json['ip'] as String?,
     reason: json['reason'] as String?,
     metadata: json['metadata'] as Map<String, dynamic>?,
@@ -68,17 +72,18 @@ class RefundRequest {
   /// For PayTR, this is the `merchant_oid`.
   final String transactionId;
 
-  /// Amount to refund in the original transaction currency.
+  /// Amount to refund, in the currency of the original transaction.
   ///
   /// Must be greater than 0 and less than or equal to the remaining
   /// refundable amount of the original transaction.
-  final double amount;
+  final Money total;
 
-  /// Currency of the refund.
-  ///
-  /// Should match the currency of the original transaction.
-  /// Defaults to [Currency.tryLira].
-  final Currency currency;
+  /// Currency of the refund (taken from [total]).
+  Currency get currency => total.currency;
+
+  /// Amount to refund as a `double`.
+  @Deprecated('Use total (Money). Will be removed in 5.0.')
+  double get amount => total.toDouble();
 
   /// IP address of the user or admin initiating the refund.
   ///
@@ -101,7 +106,11 @@ class RefundRequest {
     r'^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$',
   );
 
+  /// Maximum allowed refund amount, in minor units.
+  static const int maxAmountMinor = 99999999;
+
   /// Maximum allowed refund amount
+  @Deprecated('Use maxAmountMinor. Will be removed in 5.0.')
   static const double maxAmount = 999999.99;
 
   /// Validates the refund request and throws [ValidationException] if invalid.
@@ -121,10 +130,12 @@ class RefundRequest {
     }
 
     // Amount validation
-    if (amount <= 0) {
+    if (total.minor <= 0) {
       errors.add('refund amount must be greater than 0');
-    } else if (amount > maxAmount) {
-      errors.add('refund amount cannot exceed $maxAmount');
+    } else if (total.minor > maxAmountMinor) {
+      errors.add(
+        'refund amount cannot exceed ${Money.minor(maxAmountMinor, currency)}',
+      );
     }
 
     // IP validation (if provided)
@@ -142,8 +153,7 @@ class RefundRequest {
   /// Converts this instance to a JSON-compatible map.
   Map<String, dynamic> toJson() => {
     'transactionId': transactionId,
-    'amount': amount,
-    'currency': currency.name,
+    'total': total.toJson(),
     if (ip != null) 'ip': ip,
     if (reason != null) 'reason': reason,
     if (metadata != null) 'metadata': metadata,
@@ -152,15 +162,13 @@ class RefundRequest {
   /// Creates a copy of this instance with the given fields replaced.
   RefundRequest copyWith({
     String? transactionId,
-    double? amount,
-    Currency? currency,
+    Money? total,
     String? ip,
     String? reason,
     Map<String, dynamic>? metadata,
   }) => RefundRequest(
     transactionId: transactionId ?? this.transactionId,
-    amount: amount ?? this.amount,
-    currency: currency ?? this.currency,
+    total: total ?? this.total,
     ip: ip ?? this.ip,
     reason: reason ?? this.reason,
     metadata: metadata ?? this.metadata,
@@ -172,15 +180,14 @@ class RefundRequest {
       other is RefundRequest &&
           runtimeType == other.runtimeType &&
           transactionId == other.transactionId &&
-          amount == other.amount &&
-          currency == other.currency &&
+          total == other.total &&
           ip == other.ip &&
           reason == other.reason;
 
   @override
-  int get hashCode => Object.hash(transactionId, amount, currency, ip, reason);
+  int get hashCode => Object.hash(transactionId, total, ip, reason);
 
   @override
   String toString() =>
-      'RefundRequest(transactionId: $transactionId, amount: $amount $currency)';
+      'RefundRequest(transactionId: $transactionId, total: $total)';
 }

@@ -364,7 +364,7 @@ void main() {
 
 PaymentRequest _createIyzicoRequest() => PaymentRequest(
   orderId: 'TEST_${DateTime.now().millisecondsSinceEpoch}',
-  amount: 1,
+  total: const Money.minor(100, Currency.tryLira),
   card: const CardInfo(
     cardHolderName: 'John Doe',
     cardNumber: '5528790000000008',
@@ -402,7 +402,7 @@ PaymentRequest _createIyzicoRequest() => PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 1,
+      unitPrice: Money.minor(100, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],
@@ -411,7 +411,7 @@ PaymentRequest _createIyzicoRequest() => PaymentRequest(
 PaymentRequest _createIyzicoRequestWithCard({required String cardNumber}) =>
     PaymentRequest(
       orderId: 'TEST_${DateTime.now().millisecondsSinceEpoch}',
-      amount: 1,
+      total: const Money.minor(100, Currency.tryLira),
       card: CardInfo(
         cardHolderName: 'John Doe',
         cardNumber: cardNumber,
@@ -449,7 +449,7 @@ PaymentRequest _createIyzicoRequestWithCard({required String cardNumber}) =>
           id: 'ITEM_1',
           name: 'Test Product',
           category: 'Test',
-          price: 1,
+          unitPrice: Money.minor(100, Currency.tryLira),
           itemType: ItemType.physical,
         ),
       ],
@@ -457,7 +457,7 @@ PaymentRequest _createIyzicoRequestWithCard({required String cardNumber}) =>
 
 PaymentRequest _createPayTRRequest() => PaymentRequest(
   orderId: 'TEST_${DateTime.now().millisecondsSinceEpoch}',
-  amount: 1,
+  total: const Money.minor(100, Currency.tryLira),
   card: const CardInfo(
     cardHolderName: 'Test User',
     cardNumber: '4355084355084358',
@@ -481,7 +481,7 @@ PaymentRequest _createPayTRRequest() => PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 1,
+      unitPrice: Money.minor(100, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],
@@ -489,7 +489,7 @@ PaymentRequest _createPayTRRequest() => PaymentRequest(
 
 PaymentRequest _createSipayRequest() => PaymentRequest(
   orderId: 'TEST_${DateTime.now().millisecondsSinceEpoch}',
-  amount: 1,
+  total: const Money.minor(100, Currency.tryLira),
   card: const CardInfo(
     cardHolderName: 'Test User',
     cardNumber: '5528790000000008',
@@ -513,7 +513,7 @@ PaymentRequest _createSipayRequest() => PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 1,
+      unitPrice: Money.minor(100, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],
@@ -521,7 +521,7 @@ PaymentRequest _createSipayRequest() => PaymentRequest(
 
 PaymentRequest _createParamRequest() => PaymentRequest(
   orderId: 'TEST_${DateTime.now().millisecondsSinceEpoch}',
-  amount: 1,
+  total: const Money.minor(100, Currency.tryLira),
   card: const CardInfo(
     cardHolderName: 'Test User',
     cardNumber: '5528790000000008',
@@ -545,7 +545,7 @@ PaymentRequest _createParamRequest() => PaymentRequest(
       id: 'ITEM_1',
       name: 'Test Product',
       category: 'Test',
-      price: 1,
+      unitPrice: Money.minor(100, Currency.tryLira),
       itemType: ItemType.physical,
     ),
   ],
