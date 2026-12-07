@@ -324,7 +324,7 @@ class PayTRProvider
     final minutes = int.parse(unsigned['timeout_limit']!);
     return HostedCheckoutSession(
       provider: ProviderType.paytr,
-      url: 'https://www.paytr.com/odeme/guvenli/$iframeToken',
+      url: '${_config.baseUrl}/odeme/guvenli/$iframeToken',
       token: iframeToken,
       transactionId: merchantOid,
       expiresAt: DateTime.now().toUtc().add(Duration(minutes: minutes)),
@@ -793,7 +793,7 @@ class PayTRProvider
 
   /// Posts a form and returns the decoded JSON body.
   Future<Object?> _postRaw(String endpoint, Map<String, String> body) async {
-    final url = '${PayTREndpoints.baseUrl}$endpoint';
+    final url = '${_config.baseUrl}$endpoint';
 
     try {
       final response = await _networkClient!.postForm(

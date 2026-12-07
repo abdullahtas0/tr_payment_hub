@@ -113,6 +113,15 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   `dart pub global activate tr_payment_hub`) with the `init`, `mock`,
   `verify`, `doctor` and `version` commands. Exit codes: 0 success,
   1 a check failed, 64 usage error; colors honour `NO_COLOR`.
+- `trph mock`: local iyzico / PayTR emulator (Checkout Form initialize /
+  retrieve, payment detail, refund, cancel; PayTR iFrame token, status
+  query, refund) with real request authentication and response signatures,
+  a test 3DS page, `--scenario` (`success`, `3ds_fail`,
+  `insufficient_funds`, `timeout`, `duplicate_callback`, `out_of_order`)
+  and `trph mock cards`. `IyzicoConfig` and `PayTRConfig` take a
+  `baseUrlOverride` to point the providers at it.
+- `TrPaymentServer` stores provider-neutral failure codes
+  (`insufficient_funds`, `threeds_failed`, ...) in `failureCode`.
 
 ## [3.2.1] - 2026-12-07
 

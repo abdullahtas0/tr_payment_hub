@@ -138,6 +138,7 @@ class IyzicoConfig implements PaymentConfig {
     this.isSandbox = true,
     this.connectionTimeout = _defaultTimeout,
     this.enableRetry = _defaultEnableRetry,
+    this.baseUrlOverride,
   });
 
   @override
@@ -152,6 +153,11 @@ class IyzicoConfig implements PaymentConfig {
   @override
   final bool isSandbox;
 
+  /// Sends every provider request to this base URL instead of the real
+  /// API, e.g. `http://localhost:8787` for `trph mock`. Never set it in
+  /// production; `trph doctor` warns when it is set.
+  final String? baseUrlOverride;
+
   @override
   final Duration connectionTimeout;
 
@@ -160,7 +166,10 @@ class IyzicoConfig implements PaymentConfig {
 
   @override
   String get baseUrl =>
-      isSandbox ? 'https://sandbox-api.iyzipay.com' : 'https://api.iyzipay.com';
+      baseUrlOverride ??
+      (isSandbox
+          ? 'https://sandbox-api.iyzipay.com'
+          : 'https://api.iyzipay.com');
 
   @override
   bool validate() =>
@@ -180,6 +189,7 @@ class PayTRConfig implements PaymentConfig {
     this.isSandbox = true,
     this.connectionTimeout = _defaultTimeout,
     this.enableRetry = _defaultEnableRetry,
+    this.baseUrlOverride,
   });
 
   @override
@@ -200,6 +210,11 @@ class PayTRConfig implements PaymentConfig {
   /// URL for server-to-server callbacks
   final String callbackUrl;
 
+  /// Sends every provider request to this base URL instead of the real
+  /// API, e.g. `http://localhost:8787` for `trph mock`. Never set it in
+  /// production; `trph doctor` warns when it is set.
+  final String? baseUrlOverride;
+
   @override
   final bool isSandbox;
 
@@ -210,7 +225,10 @@ class PayTRConfig implements PaymentConfig {
   final bool enableRetry;
 
   @override
-  String get baseUrl => 'https://www.paytr.com';
+  String get baseUrl => baseUrlOverride ?? PayTRConfig.defaultBaseUrl;
+
+  /// The PayTR API host.
+  static const defaultBaseUrl = 'https://www.paytr.com';
 
   @override
   bool validate() =>

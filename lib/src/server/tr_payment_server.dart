@@ -17,7 +17,9 @@ import '../core/state/payment_state.dart';
 import '../protocol/checkout_session.dart';
 import '../protocol/next_action.dart';
 import '../protocol/webhook_event.dart';
+import '../providers/iyzico/iyzico_error_mapper.dart';
 import '../providers/iyzico/iyzico_provider.dart';
+import '../providers/paytr/paytr_error_mapper.dart';
 import '../providers/paytr/paytr_mapper.dart';
 import 'session_store.dart';
 
@@ -326,7 +328,9 @@ final class TrPaymentServer {
       await _apply(
         stored,
         result.isSuccess ? PaymentStatus.succeeded : PaymentStatus.failed,
-        failureCode: result.isSuccess ? null : result.errorCode,
+        failureCode: result.isSuccess
+            ? null
+            : canonicalFailureCode(ProviderType.paytr, result),
         paymentRef: oid,
       );
       return CallbackOutcome(session: stored.session);
@@ -381,7 +385,9 @@ final class TrPaymentServer {
     await _apply(
       stored,
       result.isSuccess ? PaymentStatus.succeeded : PaymentStatus.failed,
-      failureCode: result.isSuccess ? null : result.errorCode,
+      failureCode: result.isSuccess
+          ? null
+          : canonicalFailureCode(ProviderType.iyzico, result),
       paymentRef: result.isSuccess ? result.transactionId : null,
     );
   }
@@ -481,6 +487,28 @@ final class TrPaymentServer {
       );
       return stored.session;
     });
+  }
+
+  /// Provider-neutral failure code of a failed [result] (e.g.
+  /// `insufficient_funds`, `threeds_failed`), as `PaymentMessages` and the
+  /// protocol's `failureCode` use them; `unknown_error` when unmapped.
+  static String canonicalFailureCode(
+    ProviderType provider,
+    PaymentResult result,
+  ) {
+    final code = result.errorCode ?? 'unknown';
+    final message = result.errorMessage ?? '';
+    return switch (provider) {
+      ProviderType.iyzico => IyzicoErrorMapper.mapError(
+        errorCode: code,
+        errorMessage: message,
+      ).code,
+      ProviderType.paytr => PayTRErrorMapper.mapError(
+        errorCode: code,
+        errorMessage: message,
+      ).code,
+      _ => code,
+    };
   }
 
   /// Capability tables of the configured providers (protocol JSON).
