@@ -281,8 +281,10 @@ class HttpNetworkClient implements NetworkClient {
 
     // Encode form fields
     final encodedBody = fields?.entries
-            .map((e) =>
-                '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
+            .map(
+              (e) =>
+                  '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
+            )
             .join('&') ??
         '';
 

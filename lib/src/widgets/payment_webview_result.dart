@@ -18,7 +18,7 @@ enum PaymentWebViewStatus {
 /// Result from 3DS WebView interaction.
 ///
 /// This class represents the outcome of a 3D Secure payment flow
-/// handled through the [PaymentWebView] widget.
+/// handled through the `PaymentWebView` widget.
 ///
 /// ## Example Usage
 ///

@@ -87,17 +87,13 @@ class PaymentLogger {
   PaymentLogger._();
 
   static LogCallback? _logCallback;
-  static LogLevel _minLevel = LogLevel.info;
   static bool _initialized = false;
 
   /// Whether the logger is initialized
   static bool get isInitialized => _initialized;
 
-  /// Current minimum log level
-  static LogLevel get minLevel => _minLevel;
-
-  /// Set minimum log level
-  static set minLevel(LogLevel level) => _minLevel = level;
+  /// Current minimum log level (messages below it are dropped).
+  static LogLevel minLevel = LogLevel.info;
 
   /// Initialize the payment logger
   ///
@@ -108,7 +104,7 @@ class PaymentLogger {
     LogLevel minLevel = LogLevel.info,
   }) {
     _logCallback = logCallback;
-    _minLevel = minLevel;
+    PaymentLogger.minLevel = minLevel;
     _initialized = true;
   }
 
@@ -126,7 +122,7 @@ class PaymentLogger {
   /// Reset the logger (useful for testing)
   static void reset() {
     _logCallback = null;
-    _minLevel = LogLevel.info;
+    minLevel = LogLevel.info;
     _initialized = false;
   }
 
@@ -171,7 +167,7 @@ class PaymentLogger {
   }) {
     // Skip if not initialized or below minimum level
     if (!_initialized || _logCallback == null) return;
-    if (level.index < _minLevel.index) return;
+    if (level.index < minLevel.index) return;
 
     // Sanitize message
     final sanitizedMessage = LogSanitizer.sanitize(message);

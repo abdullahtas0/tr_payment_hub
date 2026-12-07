@@ -52,12 +52,15 @@
 /// For full SDK with direct provider access, use `tr_payment_hub.dart` instead.
 library tr_payment_hub_client;
 
+// Client (Proxy Mode)
+export 'src/client/proxy_config.dart';
+export 'src/client/proxy_payment_provider.dart';
+export 'src/client/validators/card_validator.dart';
+export 'src/client/validators/request_validator.dart';
 // Core (credential-free)
 export 'src/core/enums.dart';
 export 'src/core/exceptions/payment_exception.dart';
 export 'src/core/exceptions/validation_exception.dart';
-export 'src/core/payment_provider.dart';
-
 // Models (full)
 export 'src/core/models/basket_item.dart';
 export 'src/core/models/buyer_info.dart';
@@ -68,25 +71,15 @@ export 'src/core/models/payment_result.dart';
 export 'src/core/models/refund_request.dart';
 export 'src/core/models/saved_card.dart';
 export 'src/core/models/three_ds_result.dart';
-
-// Client (Proxy Mode)
-export 'src/client/proxy_config.dart';
-export 'src/client/proxy_payment_provider.dart';
-export 'src/client/validators/card_validator.dart';
-export 'src/client/validators/request_validator.dart';
-
-// Testing utilities
-export 'src/testing/mock_payment_provider.dart';
-
-// Utils
-export 'src/utils/log_sanitizer.dart';
-
 // Network utilities (for custom NetworkClient implementations)
 export 'src/core/network/http_network_client.dart';
 export 'src/core/network/network_client.dart';
-
-// Widgets
-export 'src/widgets/widgets.dart';
-
+export 'src/core/payment_provider.dart';
+// Testing utilities
+export 'src/testing/mock_payment_provider.dart';
 // Factory (only createProxy and createMock exposed via TrPaymentHub)
 export 'src/tr_payment_hub_base.dart' show TrPaymentHub;
+// Utils
+export 'src/utils/log_sanitizer.dart';
+// Widgets
+export 'src/widgets/widgets.dart';

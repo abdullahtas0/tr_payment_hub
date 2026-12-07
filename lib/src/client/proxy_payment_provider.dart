@@ -318,23 +318,20 @@ class ProxyPaymentProvider implements PaymentProvider {
   Future<Map<String, dynamic>> _post(
     String endpoint,
     Map<String, dynamic> body,
-  ) async {
-    return _request('POST', endpoint, body: body);
-  }
+  ) async =>
+      _request('POST', endpoint, body: body);
 
   Future<Map<String, dynamic>> _get(
     String endpoint,
     Map<String, String> queryParams,
-  ) async {
-    return _request('GET', endpoint, queryParams: queryParams);
-  }
+  ) async =>
+      _request('GET', endpoint, queryParams: queryParams);
 
   Future<Map<String, dynamic>> _delete(
     String endpoint,
     Map<String, String> queryParams,
-  ) async {
-    return _request('DELETE', endpoint, queryParams: queryParams);
-  }
+  ) async =>
+      _request('DELETE', endpoint, queryParams: queryParams);
 
   Future<Map<String, dynamic>> _request(
     String method,

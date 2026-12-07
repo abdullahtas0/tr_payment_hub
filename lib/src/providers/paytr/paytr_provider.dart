@@ -33,9 +33,8 @@ class _PendingPaymentEntry {
   final DateTime createdAt;
 
   /// Check if this entry has expired based on TTL
-  bool isExpired(int ttlMinutes) {
-    return DateTime.now().difference(createdAt).inMinutes > ttlMinutes;
-  }
+  bool isExpired(int ttlMinutes) =>
+      DateTime.now().difference(createdAt).inMinutes > ttlMinutes;
 }
 
 /// PayTR Payment Provider
@@ -709,9 +708,7 @@ class PayTRProvider implements PaymentProvider {
         expiredKeys.add(entry.key);
       }
     }
-    for (final key in expiredKeys) {
-      _pendingPayments.remove(key);
-    }
+    expiredKeys.forEach(_pendingPayments.remove);
   }
 
   /// Removes the oldest n payments from the map.
@@ -722,10 +719,11 @@ class PayTRProvider implements PaymentProvider {
     final sortedEntries = _pendingPayments.entries.toList()
       ..sort((a, b) => a.value.createdAt.compareTo(b.value.createdAt));
 
-    final toRemove = sortedEntries.take(count).map((e) => e.key).toList();
-    for (final key in toRemove) {
-      _pendingPayments.remove(key);
-    }
+    sortedEntries
+        .take(count)
+        .map((e) => e.key)
+        .toList()
+        .forEach(_pendingPayments.remove);
   }
 
   Future<Map<String, dynamic>> _postForm(

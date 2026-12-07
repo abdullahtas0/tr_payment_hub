@@ -22,7 +22,7 @@ import '../../core/models/three_ds_result.dart';
 /// ## Response Mapping
 ///
 /// * [fromIframeTokenResponse] - iFrame URL result
-/// * [fromPaymentResponse] - Payment result from callback
+/// * `fromPaymentResponse` - Payment result from callback
 /// * [fromRefundResponse] - Refund result
 /// * [fromInstallmentResponse] - Installment options
 ///

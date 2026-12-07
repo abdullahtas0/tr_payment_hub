@@ -99,18 +99,17 @@ class TrPaymentHub {
     Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 30),
     int maxRetries = 3,
-  }) {
-    return ProxyPaymentProvider(
-      config: ProxyConfig(
-        baseUrl: baseUrl,
-        defaultProvider: provider,
-        authToken: authToken,
-        headers: headers,
-        timeout: timeout,
-        maxRetries: maxRetries,
-      ),
-    );
-  }
+  }) =>
+      ProxyPaymentProvider(
+        config: ProxyConfig(
+          baseUrl: baseUrl,
+          defaultProvider: provider,
+          authToken: authToken,
+          headers: headers,
+          timeout: timeout,
+          maxRetries: maxRetries,
+        ),
+      );
 
   /// Creates a mock provider for testing.
   ///

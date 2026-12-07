@@ -356,7 +356,7 @@ class SipayProvider implements PaymentProvider {
       _recordMetric(
         MetricNames.threeDSCompleteFailed,
         tags: {
-          'error_code': callbackData['error_code']?.toString() ?? 'failed'
+          'error_code': callbackData['error_code']?.toString() ?? 'failed',
         },
       );
       return PaymentResult.failure(
@@ -686,8 +686,9 @@ class SipayProvider implements PaymentProvider {
 
       if (response.isSuccess) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
-        _accessToken =
-            data['data']?['token']?.toString() ?? data['token']?.toString();
+        final nested = data['data'];
+        _accessToken = (nested is Map ? nested['token']?.toString() : null) ??
+            data['token']?.toString();
         // Token genellikle 1 saat geçerli
         _tokenExpiry = DateTime.now().add(const Duration(hours: 1));
         return _accessToken!;

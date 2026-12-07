@@ -162,9 +162,8 @@ class LogSanitizer {
   static Map<String, dynamic> sanitizeMap(
     Map<String, dynamic> data, {
     int maxDepth = _maxRecursionDepth,
-  }) {
-    return _sanitizeMapWithDepth(data, 0, maxDepth);
-  }
+  }) =>
+      _sanitizeMapWithDepth(data, 0, maxDepth);
 
   /// Internal recursive method with depth tracking.
   static Map<String, dynamic> _sanitizeMapWithDepth(

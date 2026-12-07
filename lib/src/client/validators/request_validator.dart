@@ -42,7 +42,7 @@ class RequestValidator {
 
     // Amount validation
     if (request.amount <= 0) {
-      errors['amount'] = 'Tutar 0\'dan buyuk olmalidir';
+      errors['amount'] = "Tutar 0'dan buyuk olmalidir";
     } else if (request.amount > 999999.99) {
       errors['amount'] = 'Tutar cok yuksek';
     }
@@ -80,8 +80,7 @@ class RequestValidator {
           errors['basketItems[$i].name'] = 'Urun adi bos olamaz';
         }
         if (item.price <= 0) {
-          errors['basketItems[$i].price'] =
-              'Urun fiyati 0\'dan buyuk olmalidir';
+          errors['basketItems[$i].price'] = "Urun fiyati 0'dan buyuk olmalidir";
         }
       }
     }

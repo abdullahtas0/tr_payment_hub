@@ -6,11 +6,11 @@
 ///
 /// ## Core Components
 ///
-/// - [MetricsCollector] - Interface for metrics collection
-/// - [InMemoryMetricsCollector] - Default in-memory implementation
-/// - [MetricEvent] - Individual metric event
-/// - [AggregatedMetrics] - Aggregated statistics
-/// - [MetricNames] - Predefined metric name constants
+/// - `MetricsCollector` - Interface for metrics collection
+/// - `InMemoryMetricsCollector` - Default in-memory implementation
+/// - `MetricEvent` - Individual metric event
+/// - `AggregatedMetrics` - Aggregated statistics
+/// - `MetricNames` - Predefined metric name constants
 ///
 /// ## Usage Example
 ///
@@ -31,7 +31,7 @@
 ///
 /// ## Custom Metrics Collector
 ///
-/// For production use, implement [MetricsCollector] to send metrics
+/// For production use, implement `MetricsCollector` to send metrics
 /// to your monitoring system:
 ///
 /// ```dart

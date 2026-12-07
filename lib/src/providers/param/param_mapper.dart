@@ -437,10 +437,9 @@ class ParamMapper {
   // ============================================
 
   /// Tutarı Param formatına çevir (kuruş, nokta ile)
-  static String _formatAmount(double amount) {
-    // Param kuruş cinsinden ve 2 ondalık ile alır: 100.50 TL -> "10050"
-    return (amount * 100).round().toString();
-  }
+  // Param kuruş cinsinden ve 2 ondalık ile alır: 100.50 TL -> "10050"
+  static String _formatAmount(double amount) =>
+      (amount * 100).round().toString();
 
   /// String tutarı double'a çevir
   static double _parseAmount(String? value) {
