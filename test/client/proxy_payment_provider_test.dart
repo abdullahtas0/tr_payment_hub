@@ -126,7 +126,7 @@ void main() {
       });
 
       provider = ProxyPaymentProvider(
-        config: ProxyConfig(baseUrl: 'https://api.test.com/payment'),
+        config: const ProxyConfig(baseUrl: 'https://api.test.com/payment'),
         httpClient: mockHttpClient,
       );
     });
@@ -161,7 +161,7 @@ void main() {
 
       final result = await provider.getInstallments(
         binNumber: '552879',
-        amount: 100.0,
+        amount: 100,
       );
 
       expect(result.bankName, 'Garanti Bankasi');
@@ -192,9 +192,9 @@ void main() {
       await provider.initializeWithProvider(ProviderType.iyzico);
 
       final result = await provider.refund(
-        RefundRequest(
+        const RefundRequest(
           transactionId: 'TXN_123',
-          amount: 50.0,
+          amount: 50,
         ),
       );
 
@@ -222,19 +222,17 @@ void main() {
     });
 
     test('should handle backend errors', () async {
-      final errorClient = MockClient((request) async {
-        return http.Response(
+      final errorClient = MockClient((request) async => http.Response(
           jsonEncode({
             'success': false,
             'errorCode': 'insufficient_funds',
             'errorMessage': 'Yetersiz bakiye',
           }),
           400,
-        );
-      });
+        ));
 
       final errorProvider = ProxyPaymentProvider(
-        config: ProxyConfig(baseUrl: 'https://api.test.com/payment'),
+        config: const ProxyConfig(baseUrl: 'https://api.test.com/payment'),
         httpClient: errorClient,
       );
 
@@ -271,10 +269,9 @@ void main() {
       });
 
       final retryProvider = ProxyPaymentProvider(
-        config: ProxyConfig(
+        config: const ProxyConfig(
           baseUrl: 'https://api.test.com/payment',
-          maxRetries: 3,
-          retryDelay: const Duration(milliseconds: 10),
+          retryDelay: Duration(milliseconds: 10),
         ),
         httpClient: retryClient,
       );
@@ -302,7 +299,7 @@ void main() {
       });
 
       final authProvider = ProxyPaymentProvider(
-        config: ProxyConfig(
+        config: const ProxyConfig(
           baseUrl: 'https://api.test.com/payment',
           authToken: 'my_jwt_token',
         ),
@@ -373,20 +370,17 @@ void main() {
   });
 }
 
-PaymentRequest _createTestRequest() {
-  return PaymentRequest(
+PaymentRequest _createTestRequest() => const PaymentRequest(
     orderId: 'TEST_ORDER',
-    amount: 100.0,
-    currency: Currency.tryLira,
-    installment: 1,
-    card: const CardInfo(
+    amount: 100,
+    card: CardInfo(
       cardHolderName: 'Test User',
       cardNumber: '5528790000000008',
       expireMonth: '12',
       expireYear: '2030',
       cvc: '123',
     ),
-    buyer: const BuyerInfo(
+    buyer: BuyerInfo(
       id: 'BUYER_1',
       name: 'Test',
       surname: 'User',
@@ -397,14 +391,13 @@ PaymentRequest _createTestRequest() {
       country: 'Turkey',
       address: 'Test Address',
     ),
-    basketItems: const [
+    basketItems: [
       BasketItem(
         id: 'ITEM_1',
         name: 'Test Product',
         category: 'Test',
-        price: 100.0,
+        price: 100,
         itemType: ItemType.physical,
       ),
     ],
   );
-}

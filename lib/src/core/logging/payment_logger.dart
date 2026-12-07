@@ -238,7 +238,7 @@ class PaymentLogger {
         'provider': provider,
         'orderId': orderId,
         'errorCode': errorCode,
-        if (errorMessage != null) 'errorMessage': errorMessage,
+        'errorMessage': ?errorMessage,
       },
     );
   }

@@ -105,7 +105,7 @@ void main() {
           final out = LogSanitizer.sanitize('card: $pan end');
           expect(out, isNot(contains(pan)), reason: pan);
           // Only BIN (6) + last 4 digits remain visible.
-          expect(out, matches(RegExp(r'411111X{6,}1111 end')));
+          expect(out, matches(RegExp('411111X{6,}1111 end')));
         }
       });
 
@@ -146,7 +146,7 @@ void main() {
       });
 
       test('returns [TRUNCATED] beyond the depth limit', () {
-        Map<String, dynamic> nested = {'cvv': '999'};
+        var nested = <String, dynamic>{'cvv': '999'};
         for (var i = 0; i < 15; i++) {
           nested = {'level$i': nested};
         }
@@ -229,9 +229,7 @@ void main() {
       );
     });
 
-    tearDown(() {
-      PaymentLogger.reset();
-    });
+    tearDown(PaymentLogger.reset);
 
     test('should log info messages', () {
       PaymentLogger.info('Payment started');
@@ -308,7 +306,7 @@ void main() {
       PaymentLogger.logPaymentStart(
         provider: 'iyzico',
         orderId: 'ORDER123',
-        amount: 100.0,
+        amount: 100,
       );
 
       expect(logEntries.length, 1);
@@ -346,7 +344,7 @@ void main() {
       final entry = LogEntry(
         level: LogLevel.info,
         message: 'Test message',
-        timestamp: DateTime(2024, 1, 15, 10, 30, 0),
+        timestamp: DateTime(2024, 1, 15, 10, 30),
       );
 
       final formatted = entry.toString();

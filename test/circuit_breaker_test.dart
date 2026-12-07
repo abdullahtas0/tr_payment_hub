@@ -109,7 +109,6 @@ void main() {
         name: 'test',
         config: const CircuitBreakerConfig(
           failureThreshold: 1,
-          timeout: Duration(seconds: 30),
         ),
       );
 

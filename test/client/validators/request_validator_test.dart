@@ -318,8 +318,7 @@ void main() {
   });
 }
 
-PaymentRequest _createValidRequest() {
-  return PaymentRequest(
+PaymentRequest _createValidRequest() => PaymentRequest(
     orderId: 'TEST_ORDER',
     amount: 100,
     card: _createValidCard(),
@@ -334,20 +333,16 @@ PaymentRequest _createValidRequest() {
       ),
     ],
   );
-}
 
-CardInfo _createValidCard() {
-  return const CardInfo(
+CardInfo _createValidCard() => const CardInfo(
     cardHolderName: 'Test User',
     cardNumber: '5528790000000008',
     expireMonth: '12',
     expireYear: '2030',
     cvc: '123',
   );
-}
 
-BuyerInfo _createValidBuyer() {
-  return const BuyerInfo(
+BuyerInfo _createValidBuyer() => const BuyerInfo(
     id: 'BUYER_1',
     name: 'Test',
     surname: 'User',
@@ -358,4 +353,3 @@ BuyerInfo _createValidBuyer() {
     country: 'Turkey',
     address: 'Test Address',
   );
-}

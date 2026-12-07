@@ -8,12 +8,12 @@ void main() {
       final event = MetricEvent(
         name: 'test.metric',
         provider: ProviderType.iyzico,
-        timestamp: DateTime(2024, 1, 1),
+        timestamp: DateTime(2024),
       );
 
       expect(event.name, equals('test.metric'));
       expect(event.provider, equals(ProviderType.iyzico));
-      expect(event.timestamp, equals(DateTime(2024, 1, 1)));
+      expect(event.timestamp, equals(DateTime(2024)));
       expect(event.value, isNull);
       expect(event.duration, isNull);
       expect(event.tags, isEmpty);
@@ -24,7 +24,7 @@ void main() {
         name: 'test.metric',
         provider: ProviderType.paytr,
         timestamp: DateTime.now(),
-        value: 100.0,
+        value: 100,
         duration: const Duration(seconds: 2),
         tags: {'key': 'value'},
       );
@@ -85,9 +85,6 @@ void main() {
         provider: ProviderType.iyzico,
         periodStart: DateTime.now(),
         periodEnd: DateTime.now(),
-        totalRequests: 0,
-        successfulRequests: 0,
-        failedRequests: 0,
       );
 
       expect(metrics.successRate, equals(0.0));
@@ -149,7 +146,7 @@ void main() {
       collector.gauge(
         'active.sessions',
         provider: ProviderType.sipay,
-        value: 42.0,
+        value: 42,
       );
 
       final events = collector.getEvents();

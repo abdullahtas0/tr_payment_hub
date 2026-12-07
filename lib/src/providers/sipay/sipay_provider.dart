@@ -131,7 +131,7 @@ class SipayProvider implements PaymentProvider {
     // Priority: custom NetworkClient > legacy http.Client > default
     NetworkClient baseClient;
     if (_customNetworkClient != null) {
-      baseClient = _customNetworkClient!;
+      baseClient = _customNetworkClient;
     } else if (_customHttpClient != null) {
       baseClient = HttpNetworkClient(client: _customHttpClient);
     } else {
@@ -143,7 +143,7 @@ class SipayProvider implements PaymentProvider {
       _resilientClient = ResilientNetworkClient(
         client: baseClient,
         circuitName: 'sipay',
-        config: _resilienceConfig!,
+        config: _resilienceConfig,
         onEvent: _onResilienceEvent,
       );
       _networkClient = _resilientClient;
@@ -546,7 +546,7 @@ class SipayProvider implements PaymentProvider {
     final body = {
       'card_token': cardToken,
       'merchant_key': _config.merchantKey,
-      if (cardUserKey != null) 'card_user_key': cardUserKey,
+      'card_user_key': ?cardUserKey,
     };
 
     try {
@@ -611,14 +611,14 @@ class SipayProvider implements PaymentProvider {
   }) {
     if (_metricsCollector == null) return;
     if (duration != null) {
-      _metricsCollector!.timing(
+      _metricsCollector.timing(
         name,
         provider: ProviderType.sipay,
         duration: duration,
         tags: tags,
       );
     } else {
-      _metricsCollector!.increment(
+      _metricsCollector.increment(
         name,
         provider: ProviderType.sipay,
         value: value ?? 1,

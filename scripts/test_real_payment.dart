@@ -17,6 +17,7 @@
 ///
 /// NOT: Bu script GERÇEK sandbox API çağrıları yapar!
 /// Para çekmez ama gerçek API entegrasyonunu test eder.
+library;
 
 import 'dart:io';
 import 'package:tr_payment_hub/tr_payment_hub.dart';
@@ -51,7 +52,6 @@ void main() async {
     merchantId: iyzicoMerchantId,
     apiKey: iyzicoApiKey,
     secretKey: iyzicoSecretKey,
-    isSandbox: true, // ÖNEMLİ: Sandbox mode!
   );
 
   try {
@@ -70,7 +70,7 @@ void main() async {
   try {
     final installments = await provider.getInstallments(
       binNumber: '552879', // Test MasterCard BIN
-      amount: 100.0,
+      amount: 100,
     );
 
     print('✓ BIN Sorgusu başarılı!');
@@ -93,9 +93,7 @@ void main() async {
 
   final paymentRequest = PaymentRequest(
     orderId: 'TEST_${DateTime.now().millisecondsSinceEpoch}',
-    amount: 1.0, // Minimum tutar
-    currency: Currency.tryLira,
-    installment: 1,
+    amount: 1, // Minimum tutar,
     card: const CardInfo(
       cardHolderName: 'Test User',
       cardNumber: '5528790000000008', // iyzico test kartı
@@ -133,7 +131,7 @@ void main() async {
         id: 'ITEM_1',
         name: 'Test Ürün',
         category: 'Test',
-        price: 1.0,
+        price: 1,
         itemType: ItemType.physical,
       ),
     ],
@@ -156,7 +154,7 @@ void main() async {
       try {
         final refundResult = await provider.refund(RefundRequest(
           transactionId: result.transactionId!,
-          amount: 1.0,
+          amount: 1,
         ));
 
         if (refundResult.isSuccess) {
@@ -198,7 +196,7 @@ void main() async {
       print('  Transaction ID: ${threeDSResult.transactionId}');
       print(
           '  HTML Content: ${threeDSResult.htmlContent?.substring(0, 100)}...');
-      print('  (WebView\'de gösterilmesi gereken HTML)');
+      print("  (WebView'de gösterilmesi gereken HTML)");
     } else {
       print('❌ 3DS başlatılamadı: ${threeDSResult.errorMessage}');
     }

@@ -291,40 +291,39 @@ void main() {
     test('should reject negative amount', () {
       final request = _createValidRequest().copyWith(amount: -100);
 
-      expect(() => request.validate(), throwsA(isA<ValidationException>()));
+      expect(request.validate, throwsA(isA<ValidationException>()));
     });
 
     test('should reject zero amount', () {
       final request = _createValidRequest().copyWith(amount: 0);
 
-      expect(() => request.validate(), throwsA(isA<ValidationException>()));
+      expect(request.validate, throwsA(isA<ValidationException>()));
     });
 
     test('should reject invalid installment', () {
       final request = _createValidRequest().copyWith(installment: 0);
 
-      expect(() => request.validate(), throwsA(isA<ValidationException>()));
+      expect(request.validate, throwsA(isA<ValidationException>()));
     });
 
     test('should reject installment > 12', () {
       final request = _createValidRequest().copyWith(installment: 13);
 
-      expect(() => request.validate(), throwsA(isA<ValidationException>()));
+      expect(request.validate, throwsA(isA<ValidationException>()));
     });
 
     test('should reject empty order ID', () {
       final request = _createValidRequest().copyWith(orderId: '');
 
-      expect(() => request.validate(), throwsA(isA<ValidationException>()));
+      expect(request.validate, throwsA(isA<ValidationException>()));
     });
 
     test('should require callbackUrl for 3DS', () {
       final request = _createValidRequest().copyWith(
         use3DS: true,
-        callbackUrl: null,
       );
 
-      expect(() => request.validate(), throwsA(isA<ValidationException>()));
+      expect(request.validate, throwsA(isA<ValidationException>()));
     });
 
     test('should validate basket total matches amount', () {

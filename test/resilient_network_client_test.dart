@@ -176,9 +176,8 @@ void main() {
       final resilientClient = ResilientNetworkClient(
         client: mockClient,
         circuitName: 'test',
-        config: ResilienceConfig(
-          retryConfig: const RetryConfig(
-            maxAttempts: 3,
+        config: const ResilienceConfig(
+          retryConfig: RetryConfig(
             initialDelay: Duration(milliseconds: 1), // Fast for tests
           ),
           enableCircuitBreaker: false, // Disable for this test
@@ -198,9 +197,8 @@ void main() {
       final resilientClient = ResilientNetworkClient(
         client: mockClient,
         circuitName: 'test',
-        config: ResilienceConfig(
-          retryConfig: const RetryConfig(
-            maxAttempts: 3,
+        config: const ResilienceConfig(
+          retryConfig: RetryConfig(
             initialDelay: Duration(milliseconds: 1),
           ),
           enableCircuitBreaker: false,
@@ -221,9 +219,9 @@ void main() {
       final resilientClient = ResilientNetworkClient(
         client: mockClient,
         circuitName: 'test_circuit',
-        config: ResilienceConfig(
+        config: const ResilienceConfig(
           enableRetry: false, // Disable retry for this test
-          circuitBreakerConfig: const CircuitBreakerConfig(
+          circuitBreakerConfig: CircuitBreakerConfig(
             failureThreshold: 3,
             timeout: Duration(seconds: 10),
           ),
@@ -254,9 +252,9 @@ void main() {
       final resilientClient = ResilientNetworkClient(
         client: mockClient,
         circuitName: 'event_order_test',
-        config: ResilienceConfig(
+        config: const ResilienceConfig(
           enableRetry: false,
-          circuitBreakerConfig: const CircuitBreakerConfig(failureThreshold: 1),
+          circuitBreakerConfig: CircuitBreakerConfig(failureThreshold: 1),
         ),
         onEvent: events.add,
       );
@@ -279,9 +277,9 @@ void main() {
       final resilientClient = ResilientNetworkClient(
         client: mockClient,
         circuitName: 'reset_test',
-        config: ResilienceConfig(
+        config: const ResilienceConfig(
           enableRetry: false,
-          circuitBreakerConfig: const CircuitBreakerConfig(failureThreshold: 2),
+          circuitBreakerConfig: CircuitBreakerConfig(failureThreshold: 2),
         ),
       );
 

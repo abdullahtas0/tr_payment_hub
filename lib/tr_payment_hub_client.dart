@@ -50,7 +50,7 @@
 /// * Config classes with credentials (IyzicoConfig, PayTRConfig, etc.)
 ///
 /// For full SDK with direct provider access, use `tr_payment_hub.dart` instead.
-library tr_payment_hub_client;
+library;
 
 // Client (Proxy Mode)
 export 'src/client/proxy_config.dart';

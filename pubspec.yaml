@@ -15,9 +15,8 @@ topics:
   - e-commerce
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: ^3.10.0
 
-# Add regular dependencies here.
 dependencies:
   http: ^1.2.0
   crypto: ^3.0.3
@@ -25,6 +24,6 @@ dependencies:
   xml: ">=6.5.0 <8.0.0"
 
 dev_dependencies:
-  test: ^1.24.0
-  lints: ^3.0.0
+  test: ^1.33.0
+  lints: ^6.1.0
   mocktail: ^1.0.0

@@ -126,7 +126,7 @@ class ParamProvider implements PaymentProvider {
     // Priority: custom NetworkClient > legacy http.Client > default
     NetworkClient baseClient;
     if (_customNetworkClient != null) {
-      baseClient = _customNetworkClient!;
+      baseClient = _customNetworkClient;
     } else if (_customHttpClient != null) {
       baseClient = HttpNetworkClient(client: _customHttpClient);
     } else {
@@ -138,7 +138,7 @@ class ParamProvider implements PaymentProvider {
       _resilientClient = ResilientNetworkClient(
         client: baseClient,
         circuitName: 'param',
-        config: _resilienceConfig!,
+        config: _resilienceConfig,
         onEvent: _onResilienceEvent,
       );
       _networkClient = _resilientClient;
@@ -556,14 +556,14 @@ class ParamProvider implements PaymentProvider {
   }) {
     if (_metricsCollector == null) return;
     if (duration != null) {
-      _metricsCollector!.timing(
+      _metricsCollector.timing(
         name,
         provider: ProviderType.param,
         duration: duration,
         tags: tags,
       );
     } else {
-      _metricsCollector!.increment(
+      _metricsCollector.increment(
         name,
         provider: ProviderType.param,
         value: value ?? 1,

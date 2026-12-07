@@ -190,7 +190,7 @@ class ProxyPaymentProvider implements PaymentProvider {
     final response = await _post('/3ds/complete', {
       'provider': _providerType?.name,
       'transactionId': transactionId,
-      if (callbackData != null) 'callbackData': callbackData,
+      'callbackData': ?callbackData,
     });
 
     return PaymentResult.fromJson(response);
@@ -276,7 +276,7 @@ class ProxyPaymentProvider implements PaymentProvider {
       'installment': installment,
       'currency': currency.name,
       'buyer': buyer.toJson(),
-      if (cardUserKey != null) 'userKey': cardUserKey,
+      'userKey': ?cardUserKey,
     });
 
     return PaymentResult.fromJson(response);
@@ -291,7 +291,7 @@ class ProxyPaymentProvider implements PaymentProvider {
 
     await _delete('/cards/$cardToken', {
       'provider': _providerType?.name ?? '',
-      if (cardUserKey != null) 'userKey': cardUserKey,
+      'userKey': ?cardUserKey,
     });
 
     return true;

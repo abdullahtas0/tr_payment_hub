@@ -139,7 +139,7 @@ class PayTRProvider implements PaymentProvider {
     // Priority: custom NetworkClient > legacy http.Client > default
     NetworkClient baseClient;
     if (_customNetworkClient != null) {
-      baseClient = _customNetworkClient!;
+      baseClient = _customNetworkClient;
     } else if (_customHttpClient != null) {
       baseClient = HttpNetworkClient(client: _customHttpClient);
     } else {
@@ -151,7 +151,7 @@ class PayTRProvider implements PaymentProvider {
       _resilientClient = ResilientNetworkClient(
         client: baseClient,
         circuitName: 'paytr',
-        config: _resilienceConfig!,
+        config: _resilienceConfig,
         onEvent: _onResilienceEvent,
       );
       _networkClient = _resilientClient;
@@ -633,14 +633,14 @@ class PayTRProvider implements PaymentProvider {
   }) {
     if (_metricsCollector == null) return;
     if (duration != null) {
-      _metricsCollector!.timing(
+      _metricsCollector.timing(
         name,
         provider: ProviderType.paytr,
         duration: duration,
         tags: tags,
       );
     } else {
-      _metricsCollector!.increment(
+      _metricsCollector.increment(
         name,
         provider: ProviderType.paytr,
         value: value ?? 1,

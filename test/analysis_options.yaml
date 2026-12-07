@@ -1,0 +1,6 @@
+# Tests use the package rules, minus style rules that hurt test readability.
+include: ../analysis_options.yaml
+
+linter:
+  rules:
+    cascade_invocations: false

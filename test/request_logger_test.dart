@@ -5,6 +5,8 @@ import 'package:tr_payment_hub/src/core/logging/request_logger.dart';
 void main() {
   group('RequestLoggerConfig', () {
     test('should have correct defaults', () {
+      // Exercises the constructor defaults on purpose.
+      // ignore: use_named_constants
       const config = RequestLoggerConfig();
 
       expect(config.logRequests, isTrue);
@@ -259,6 +261,7 @@ void main() {
 
     test('should not include body when logBody is false', () {
       final noBodyLogger = RequestLogger(
+        // ignore: use_named_constants
         config: const RequestLoggerConfig(logBody: false),
         onLog: loggedEntries.add,
       );
@@ -294,9 +297,7 @@ void main() {
       );
     });
 
-    tearDown(() {
-      PaymentLogger.reset();
-    });
+    tearDown(PaymentLogger.reset);
 
     test('should log to PaymentLogger when initialized', () {
       final logger = RequestLogger();

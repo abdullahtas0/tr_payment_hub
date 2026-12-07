@@ -61,7 +61,6 @@ void main() {
     test('should retry on failure and succeed', () async {
       final handler = RetryHandler(
         config: const RetryConfig(
-          maxAttempts: 3,
           initialDelay: Duration(milliseconds: 10),
         ),
       );
@@ -82,7 +81,6 @@ void main() {
     test('should fail after max attempts', () async {
       final handler = RetryHandler(
         config: const RetryConfig(
-          maxAttempts: 3,
           initialDelay: Duration(milliseconds: 10),
         ),
       );
@@ -131,7 +129,6 @@ void main() {
     test('should not retry non-retryable exceptions', () async {
       final handler = RetryHandler(
         config: const RetryConfig(
-          maxAttempts: 3,
           initialDelay: Duration(milliseconds: 10),
         ),
       );
@@ -174,7 +171,6 @@ void main() {
     test('should use custom shouldRetry predicate', () async {
       final handler = RetryHandler(
         config: const RetryConfig(
-          maxAttempts: 3,
           initialDelay: Duration(milliseconds: 10),
         ),
       );
@@ -229,7 +225,6 @@ void main() {
     test('should add retry capability using RetryHandler', () async {
       final handler = RetryHandler(
         config: const RetryConfig(
-          maxAttempts: 3,
           initialDelay: Duration(milliseconds: 10),
         ),
       );
