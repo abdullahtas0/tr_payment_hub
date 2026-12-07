@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/capabilities.dart';
 import '../core/config.dart';
 import '../core/enums.dart';
 import '../core/exceptions/payment_exception.dart';
@@ -88,6 +89,11 @@ class ProxyPaymentProvider implements PaymentProvider {
   @override
   ProviderType get providerType =>
       _providerType ?? _config.defaultProvider ?? ProviderType.iyzico;
+
+  /// Capabilities of the provider your backend uses for [providerType].
+  @override
+  ProviderCapabilities get capabilities =>
+      ProviderCapabilities.of(providerType);
 
   /// Whether the provider has been initialized.
   bool get isInitialized => _initialized;

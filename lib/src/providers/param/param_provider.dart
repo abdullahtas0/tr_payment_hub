@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../../core/capabilities.dart';
 import '../../core/config.dart';
 import '../../core/enums.dart';
 import '../../core/exceptions/payment_exception.dart';
@@ -100,6 +101,9 @@ class ParamProvider implements PaymentProvider {
 
   @override
   ProviderType get providerType => ProviderType.param;
+
+  @override
+  ProviderCapabilities get capabilities => ProviderCapabilities.param;
 
   @override
   Future<void> initialize(PaymentConfig config) async {

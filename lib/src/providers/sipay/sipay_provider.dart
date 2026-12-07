@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/capabilities.dart';
 import '../../core/config.dart';
 import '../../core/enums.dart';
 import '../../core/exceptions/payment_exception.dart';
@@ -106,6 +107,9 @@ class SipayProvider implements PaymentProvider {
 
   @override
   ProviderType get providerType => ProviderType.sipay;
+
+  @override
+  ProviderCapabilities get capabilities => ProviderCapabilities.sipay;
 
   @override
   Future<void> initialize(PaymentConfig config) async {

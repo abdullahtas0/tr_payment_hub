@@ -19,6 +19,7 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   `PaymentRequest.total`/`paidTotal`, `RefundRequest.total` and
   `BasketItem.unitPrice` replace the `double` fields; the old `double`
   getters remain as deprecated.
+- `PaymentProvider` has a new required `capabilities` getter.
 - `PaymentException` is a sealed hierarchy: `PaymentDeclinedException`
   (with `DeclineReason`), `PaymentNetworkException`,
   `PaymentSecurityException`, `PaymentProviderException` and
@@ -47,6 +48,9 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
 - `DeclineReason` with ISO 8583 bank-code mapping, iyzico error-code and
   PayTR `failed_reason_code` mapping.
 - `PaymentMessages` with Turkish and English texts for every error type.
+- `PaymentProvider.capabilities` (`ProviderCapabilities`, `Capability`,
+  `Support`) and a generated README capability matrix
+  (`tool/gen_capability_matrix.dart`).
 - `idempotencyKey` on `PaymentRequest` and `RefundRequest` (a UUID v4 is
   generated when omitted), `generateUuidV4()` and `RequestSafety`.
 

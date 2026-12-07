@@ -1,3 +1,4 @@
+import 'capabilities.dart';
 import 'config.dart';
 import 'enums.dart';
 import 'models/buyer_info.dart';
@@ -66,6 +67,9 @@ abstract class PaymentProvider
   /// Provider türü
   @override
   ProviderType get providerType;
+
+  /// What this adapter supports; see [ProviderCapabilities].
+  ProviderCapabilities get capabilities;
 
   /// Provider'ı başlat ve config'i doğrula
   @override

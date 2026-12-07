@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/capabilities.dart';
 import '../../core/config.dart';
 import '../../core/enums.dart';
 import '../../core/exceptions/payment_exception.dart';
@@ -114,6 +115,9 @@ class PayTRProvider implements PaymentProvider {
 
   @override
   ProviderType get providerType => ProviderType.paytr;
+
+  @override
+  ProviderCapabilities get capabilities => ProviderCapabilities.paytr;
 
   @override
   Future<void> initialize(PaymentConfig config) async {

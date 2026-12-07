@@ -10,16 +10,34 @@ Unified Turkish payment gateway integration for Flutter/Dart applications.
 
 ## Supported Providers
 
-| Provider | Status | Non-3DS | 3DS | Installments | Refunds | Saved Cards |
-|----------|--------|---------|-----|--------------|---------|-------------|
-| iyzico   | ✅ Stable | Yes | Yes | Yes | Yes | Yes |
-| PayTR    | ✅ Stable | Yes | Yes | Yes | Yes | No |
-| Param    | ⚠️ Experimental | Yes | Disabled¹ | Yes | Yes | No |
-| Sipay    | ⚠️ Experimental | Yes | Yes² | Yes | Yes | Yes |
+iyzico and PayTR are stable. Param and Sipay are experimental (imported from
+`package:tr_payment_hub/experimental.dart` from 4.0 on).
 
-¹ Param 3DS completion is disabled in 3.2.1 for security reasons: the callback signature could not be verified against the official documentation, so `complete3DSPayment` throws `PaymentException(code: 'provider_unverified')`.
+<!-- capability-matrix:start -->
+| Capability | iyzico | PayTR | Param | Sipay |
+|---|---|---|---|---|
+| `hostedCheckout` | – | – | – | – |
+| `threeDs` | yes | yes | – | experimental |
+| `nonThreeDs` | yes | activation | experimental | experimental |
+| `installments` | yes | yes | experimental | experimental |
+| `binLookup` | – | – | – | – |
+| `savedCards` | yes | – | – | experimental |
+| `refund` | yes | yes | experimental | experimental |
+| `partialRefund` | yes | yes | experimental | experimental |
+| `cancel` | – | – | – | – |
+| `statusQuery` | yes | yes | experimental | experimental |
+| `webhookSignature` | – | yes | – | experimental |
+<!-- capability-matrix:end -->
 
-² Sipay 3DS completion requires a valid `hash_key` and the result is taken from a server-side status query, never from the callback's status field.
+`yes` = supported, `activation` = the provider has to enable it for your
+merchant account, `experimental` = not verified against official
+documentation or a sandbox, `–` = not available. The table is generated
+from `ProviderCapabilities` (`dart run tool/gen_capability_matrix.dart`);
+`provider.capabilities[Capability.x].reason` explains each value.
+
+Param 3DS completion is disabled (since 3.2.1) for security reasons: the callback signature could not be verified against the official documentation, so `complete3DSPayment` throws `PaymentException(code: 'provider_unverified')`.
+
+Sipay 3DS completion requires a valid `hash_key` and the result is taken from a server-side status query, never from the callback's status field.
 
 ## Features
 

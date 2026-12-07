@@ -129,6 +129,7 @@ export 'src/client/proxy_payment_provider.dart';
 export 'src/client/validators/card_validator.dart';
 export 'src/client/validators/request_validator.dart';
 // Core
+export 'src/core/capabilities.dart';
 export 'src/core/config.dart';
 export 'src/core/enums.dart';
 export 'src/core/exceptions/payment_exception.dart';

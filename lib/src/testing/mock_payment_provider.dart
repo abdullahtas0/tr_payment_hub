@@ -1,3 +1,4 @@
+import '../core/capabilities.dart';
 import '../core/config.dart';
 import '../core/enums.dart';
 import '../core/exceptions/payment_exception.dart';
@@ -164,6 +165,14 @@ class MockPaymentProvider implements PaymentProvider {
 
   @override
   ProviderType get providerType => mockProviderType;
+
+  /// The mock supports every capability.
+  @override
+  ProviderCapabilities get capabilities =>
+      ProviderCapabilities(mockProviderType, {
+        for (final c in Capability.values)
+          c: const CapabilityStatus(Support.supported, 'Mock provider.'),
+      });
 
   @override
   Future<void> initialize(PaymentConfig config) async {
