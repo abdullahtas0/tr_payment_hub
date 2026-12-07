@@ -120,6 +120,11 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   `insufficient_funds`, `timeout`, `duplicate_callback`, `out_of_order`)
   and `trph mock cards`. `IyzicoConfig` and `PayTRConfig` take a
   `baseUrlOverride` to point the providers at it.
+- `trph verify`: contract tests against a protocol v1 backend that uses
+  the emulator. Sends valid, unsigned, wrongly signed, amount-tampered,
+  foreign-merchant, duplicate and out-of-order callbacks (PayTR
+  notifications; iyzico signed retrieve results) and checks each session
+  with `GET /v1/sessions/{id}`; exit 1 when any scenario fails.
 - `TrPaymentServer` stores provider-neutral failure codes
   (`insufficient_funds`, `threeds_failed`, ...) in `failureCode`.
 

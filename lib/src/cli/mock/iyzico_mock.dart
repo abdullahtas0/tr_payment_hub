@@ -122,10 +122,25 @@ class IyzicoMock {
     if (payment.state == MockPaymentState.pending) {
       return _failure('5000', 'Payment not completed yet (trph mock)');
     }
-    return _signed({
-      ..._paymentFields(payment, body),
-      'token': payment.token,
-    }, IyzicoMapper.checkoutRetrieveSignatureParams);
+    final fields = {..._paymentFields(payment, body), 'token': payment.token};
+    const params = IyzicoMapper.checkoutRetrieveSignatureParams;
+    return switch (payment.tamper) {
+      MockTamper.none => _signed(fields, params),
+      MockTamper.missingSignature => _json(fields),
+      MockTamper.badSignature => _json({...fields, 'signature': '0' * 64}),
+      MockTamper.wrongAmount => _signed({
+        ...fields,
+        'price': 1.0,
+        'paidPrice': 1.0,
+      }, params),
+      MockTamper.foreignSignature => _json({
+        ...fields,
+        'signature': IyzicoAuth(
+          apiKey: 'another-merchant',
+          secretKey: 'another-merchant-secret-key',
+        ).calculateResponseSignature(params(fields)),
+      }),
+    };
   }
 
   Response _detail(Map<String, dynamic> body) {

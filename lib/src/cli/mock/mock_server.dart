@@ -100,6 +100,24 @@ const mockCards = [
   MockCard('4000000000003220', '3D Secure fails', MockScenario.threeDsFail),
 ];
 
+/// How the emulator alters an iyzico result response (for `trph verify`).
+enum MockTamper {
+  /// Unaltered.
+  none,
+
+  /// No `signature` field.
+  missingSignature,
+
+  /// A wrong `signature`.
+  badSignature,
+
+  /// Correctly signed, but for another amount.
+  wrongAmount,
+
+  /// Signed with another merchant's secret key.
+  foreignSignature,
+}
+
 /// State of one emulated payment.
 enum MockPaymentState {
   /// Waiting on the 3DS page.
@@ -171,6 +189,9 @@ final class MockPayment {
 
   /// API answers that still time out (HTTP 504).
   int timeoutsLeft = 0;
+
+  /// Alteration of iyzico result responses.
+  MockTamper tamper = MockTamper.none;
 }
 
 /// Local iyzico / PayTR emulator (`trph mock`).
