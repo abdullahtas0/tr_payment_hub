@@ -125,6 +125,12 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   foreign-merchant, duplicate and out-of-order callbacks (PayTR
   notifications; iyzico signed retrieve results) and checks each session
   with `GET /v1/sessions/{id}`; exit 1 when any scenario fails.
+- `trph doctor [--online] [--ci]`: checks a `.env` / environment
+  (`TRPH_*` variables) for live keys in sandbox mode and the reverse,
+  plain `http://` callback URLs, an unreachable callback URL, disabled log
+  masking, webhook secrets shorter than 32 bytes, mock mode
+  (`TRPH_BASE_URL_OVERRIDE`) and `tr_payment_hub` versions with a known
+  advisory (<= 3.2.0, GHSA-3mjv-wmmq-j534). `--ci` exits 1 on any error.
 - `TrPaymentServer` stores provider-neutral failure codes
   (`insufficient_funds`, `threeds_failed`, ...) in `failureCode`.
 

@@ -5,8 +5,13 @@ import 'mock/mock_command.dart';
 import 'trph_runner.dart';
 import 'verify/verify_command.dart';
 
-/// Runs `trph` with [args] and returns the exit code.
-Future<int> runTrph(List<String> args, {Console? console}) {
+/// Runs `trph` with [args] and returns the exit code. [environment]
+/// replaces the process environment (tests).
+Future<int> runTrph(
+  List<String> args, {
+  Console? console,
+  Map<String, String>? environment,
+}) {
   final io = console ?? Console.standard();
   return TrphRunner(
     io,
@@ -14,7 +19,7 @@ Future<int> runTrph(List<String> args, {Console? console}) {
       InitCommand(io),
       MockCommand(io),
       VerifyCommand(io),
-      DoctorCommand(io),
+      DoctorCommand(io, environment: environment),
     ],
   ).runArgs(args);
 }
