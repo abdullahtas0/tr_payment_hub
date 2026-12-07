@@ -37,6 +37,13 @@ void main() {
     );
   });
 
+  test('a missing feature is unavailable with a reason', () {
+    final saved = ProviderCapabilities.param[Capability.savedCards];
+    expect(saved.support, Support.unavailable);
+    expect(saved.reason, isNotEmpty);
+    expect(ProviderCapabilities.param.supports(Capability.savedCards), isFalse);
+  });
+
   test('supports() counts requiresActivation as usable', () {
     expect(ProviderCapabilities.paytr.supports(Capability.nonThreeDs), isTrue);
     expect(ProviderCapabilities.paytr.supports(Capability.cancel), isFalse);

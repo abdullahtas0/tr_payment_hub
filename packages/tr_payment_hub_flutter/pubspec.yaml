@@ -2,7 +2,7 @@ name: tr_payment_hub_flutter
 description: >
   Flutter UI for tr_payment_hub: hosted-first checkout (iyzico, PayTR) that
   keeps card data out of your app, with a 3DS/hosted payment WebView.
-version: 4.0.0-dev.1
+version: 4.0.0
 homepage: https://github.com/abdullahtas0/tr_payment_hub
 repository: https://github.com/abdullahtas0/tr_payment_hub/tree/master/packages/tr_payment_hub_flutter
 issue_tracker: https://github.com/abdullahtas0/tr_payment_hub/issues
@@ -25,7 +25,7 @@ dependencies:
   material_ui: ^1.12.0
   meta: ^1.16.0
   shared_preferences: ^2.5.6
-  tr_payment_hub: ^4.0.0-dev.1
+  tr_payment_hub: ^4.0.0
   url_launcher: ^6.3.3
   webview_flutter: ^4.14.1
 

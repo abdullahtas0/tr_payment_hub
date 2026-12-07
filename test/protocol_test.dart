@@ -127,6 +127,35 @@ void main() {
     );
   });
 
+  test('no protocol schema can carry card data', () {
+    // The hosted flow never moves a card number or CVV through the app or
+    // the merchant backend, so no protocol message has a field for one.
+    final cardField = RegExp(
+      r'card|^pan$|cvv|cvc|expir[ey](Month|Year)|holderName',
+      caseSensitive: false,
+    );
+    void walk(Object? node, String path) {
+      if (node is Map) {
+        final properties = node['properties'];
+        if (properties is Map) {
+          for (final name in properties.keys.cast<String>()) {
+            expect(cardField.hasMatch(name), isFalse, reason: '$path.$name');
+          }
+        }
+        node.forEach((k, v) => walk(v, '$path/$k'));
+      } else if (node is List) {
+        for (final v in node) {
+          walk(v, path);
+        }
+      }
+    }
+
+    walk(schema.root['components'], 'components');
+    for (final json in [session.toJson(), create.toJson()]) {
+      expect(jsonEncode(json), isNot(contains(RegExp('"(card|cvv|pan)'))));
+    }
+  });
+
   group('JSON round trip', () {
     test('CheckoutSession', () {
       final back = CheckoutSession.fromJson(

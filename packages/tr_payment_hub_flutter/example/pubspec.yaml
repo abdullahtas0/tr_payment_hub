@@ -15,7 +15,7 @@ dependencies:
     sdk: flutter
   http: ^1.6.0
   material_ui: ^1.12.0
-  tr_payment_hub: ^4.0.0-dev.1
+  tr_payment_hub: ^4.0.0
   tr_payment_hub_flutter:
     path: ..
 

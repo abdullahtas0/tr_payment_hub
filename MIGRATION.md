@@ -8,7 +8,155 @@
 
 ### v3.x to v4.0.0 Migration
 
-#### Backend examples
+Upgrade to 3.2.1 first if you have not: it fixes
+[GHSA-3mjv-wmmq-j534](https://github.com/abdullahtas0/tr_payment_hub/security/advisories/GHSA-3mjv-wmmq-j534).
+`trph doctor` flags affected versions.
+
+#### 1. Package split
+
+The core package is pure Dart and runs on your server. Flutter widgets
+moved to `tr_payment_hub_flutter`.
+
+```yaml
+# server
+dependencies:
+  tr_payment_hub: ^4.0.0
+# Flutter app
+dependencies:
+  tr_payment_hub_flutter: ^4.0.0
+```
+
+```dart
+// 3.x
+import 'package:tr_payment_hub/tr_payment_hub.dart'; // PaymentWebView
+// 4.0
+import 'package:tr_payment_hub_flutter/tr_payment_hub_flutter.dart';
+```
+
+Dart 3.10 or newer is required (Flutter package: Flutter 3.47).
+
+#### 2. Money
+
+Amounts are `Money` in integer minor units (kuruş) instead of `double`.
+
+| 3.x | 4.0 |
+|---|---|
+| `PaymentRequest(amount: 150.5, paidPrice: 150.5, ...)` | `PaymentRequest(total: Money.parse('150.50', Currency.tryLira), ...)` (`paidTotal` optional) |
+| `BasketItem(price: 18.0, ...)` | `BasketItem(unitPrice: Money.minor(1800, Currency.tryLira), ...)` |
+| `RefundRequest(amount: 10.0, ...)` | `RefundRequest(total: Money.minor(1000, Currency.tryLira), ...)` |
+
+The old `double` getters (`amount`, `paidPrice`, `price`, `totalPrice`)
+still work and are deprecated; they will be removed in 5.0. Provider
+formats are handled for you (PayTR kuruş or decimal, iyzico without
+trailing zeros).
+
+#### 3. Exceptions
+
+`PaymentException` is a sealed class. Catch the subtypes you can act on:
+
+```dart
+try {
+  await provider.createPayment(request);
+} on PaymentDeclinedException catch (e) {
+  // e.reason: DeclineReason.insufficientFunds, threeDsFailed, ...
+} on PaymentNetworkException catch (e) {
+  // The outcome is unknown (e.paymentStatus == PaymentStatus.unknown).
+  // Do not retry the payment; query its status.
+} on PaymentSecurityException {
+  // A signature or hash did not verify.
+} on ValidationException catch (e) {
+  // e.errors lists invalid fields.
+}
+```
+
+* Network failures and timeouts are thrown, not returned as failed
+  results. A timed-out payment is never reported as a decline.
+* Payment, 3DS, refund and cancel calls are no longer retried.
+* `PaymentException(...)` is no longer `const`; exception messages do not
+  contain raw HTTP bodies (use `debugBody`, which is sanitized).
+* `PaymentStatus` gained `created`, `requiresAction`, `processing`,
+  `succeeded`, `unknown`, `partiallyRefunded` and `canceled`. `pending`
+  and `success` are deprecated aliases of `processing` and `succeeded`.
+* `PaymentMessages` has Turkish and English texts for every error code.
+
+#### 4. Param and Sipay are experimental
+
+```dart
+// 3.x
+import 'package:tr_payment_hub/tr_payment_hub.dart'; // ParamProvider
+// 4.0
+import 'package:tr_payment_hub/experimental.dart';
+```
+
+Their callback verification could not be checked against official
+documentation, so the affected flows fail closed (as in 3.2.1). Do not use
+them in production. iyzico and PayTR are the supported providers.
+
+#### 5. Proxy mode to TrCheckout
+
+`ProxyPaymentProvider`, `ProxyConfig` and `TrPaymentHub.createProxy` are
+deprecated and will be removed in 5.0. In proxy mode the app collected the
+card and your backend received it (PCI DSS SAQ D). The hosted checkout
+keeps card data on the provider's page:
+
+```dart
+// 3.x, Flutter app
+final provider = TrPaymentHub.createProxy(baseUrl: backendUrl, provider: ProviderType.iyzico);
+final result = await provider.createPayment(requestWithCard);
+
+// 4.0, Flutter app: your backend creates the session for an order
+final sessionId = await myBackend.checkout(orderId);
+final outcome = await TrCheckout.present(
+  context,
+  client: TrCheckoutClient(baseUrl: Uri.parse('https://api.shop.com/pay/')),
+  sessionId: sessionId,
+  returnUrl: Uri.parse('https://api.shop.com/return'),
+);
+```
+
+On the server, `TrPaymentServer` + `trphHandler` replace your proxy
+endpoints; see `example/server` or run `trph init`. If you keep proxy mode
+for now: `ProxyConfig` rejects plain `http://` base URLs (except local
+hosts) unless `allowInsecure: true`, and POST calls are not retried but
+send an `Idempotency-Key` header your backend should honour.
+
+#### 6. iyzico buyer identity
+
+The fake `11111111111` identity number and `34000` zip code are gone.
+iyzico requires a buyer identity; a missing one throws
+`ValidationException`.
+
+```dart
+BuyerInfo(
+  // ...
+  identity: BuyerIdentity.tckn('10000000146'), // or BuyerIdentity.passport('U1234567')
+)
+```
+
+Load it on the server from your customer records. Also: iyzico
+`transactionId` is the `paymentId`, refunds use the amount-based v2
+endpoint and every response signature is verified.
+
+#### 7. WebView behaviour
+
+* `PaymentWebView` matches the callback URL exactly (scheme, host, port
+  and path). A prefix such as `https://shop.com` no longer matches
+  `https://shop.com.evil/...`; make sure your configured URL is the exact
+  URL the provider redirects to.
+* `TrCheckout` never decides the result from the URL. It reads
+  `GET /v1/sessions/{id}` from your backend; a payment whose result is not
+  known yet comes back as `CheckoutPending`.
+
+#### 8. PayTR
+
+* The callback `total_amount` is read as kuruş (3.x reported 100 times the
+  amount).
+* Direct API (`createPayment`) is `@experimental`; prefer the iFrame
+  (hosted checkout).
+* `getInstallments` and `getPaymentStatus` throw on errors instead of
+  returning defaults.
+
+#### 9. Backend examples
 
 The Node.js (Express) and Python (FastAPI) proxy backends in
 `backend-examples/` were removed. The 3.x proxy examples remain at the
@@ -348,7 +496,91 @@ if (card.isExpired) {
 
 ### v3.x'ten v4.0.0'a Geçiş
 
-#### Backend örnekleri
+Henüz yapmadıysanız önce 3.2.1'e yükseltin:
+[GHSA-3mjv-wmmq-j534](https://github.com/abdullahtas0/tr_payment_hub/security/advisories/GHSA-3mjv-wmmq-j534)
+açığını kapatır. `trph doctor` etkilenen sürümleri işaretler. Kod
+örnekleri İngilizce bölümle aynıdır.
+
+#### 1. Paket bölünmesi
+
+Çekirdek paket saf Dart'tır ve sunucunuzda çalışır. Flutter widget'ları
+`tr_payment_hub_flutter` paketine taşındı: `PaymentWebView` için
+`package:tr_payment_hub_flutter/tr_payment_hub_flutter.dart` import edin.
+En az Dart 3.10 (Flutter paketi için Flutter 3.47) gerekir.
+
+#### 2. Money
+
+Tutarlar `double` yerine tamsayı alt birimli (kuruş) `Money` tipindedir:
+`PaymentRequest.total`/`paidTotal`, `BasketItem.unitPrice`,
+`RefundRequest.total`. Örnek: `Money.parse('150.50', Currency.tryLira)`
+ya da `Money.minor(15050, Currency.tryLira)`. Eski `double` getter'lar
+(`amount`, `paidPrice`, `price`, `totalPrice`) deprecated olarak duruyor,
+5.0'da kalkacak. Sağlayıcı biçimleri (PayTR kuruş/ondalık, iyzico sondaki
+sıfırlar olmadan) paket tarafından üretilir.
+
+#### 3. Exception tipleri
+
+`PaymentException` artık sealed: `PaymentDeclinedException` (`reason`:
+`DeclineReason`), `PaymentNetworkException`, `PaymentSecurityException`,
+`PaymentProviderException`, `ValidationException`.
+
+* Ağ hataları ve zaman aşımları başarısız sonuç olarak dönmez, exception
+  olarak fırlatılır. Zaman aşımına uğrayan ödeme `unknown`'dur, asla red
+  sayılmaz; ödemeyi tekrar göndermeyin, durumunu sorgulayın.
+* Ödeme, 3DS, iade ve iptal çağrıları otomatik tekrar denenmez.
+* `PaymentStatus` yeni durumlar aldı; `pending` ve `success`, `processing`
+  ve `succeeded` için deprecated takma adlardır.
+
+#### 4. Param ve Sipay experimental
+
+`ParamProvider` ve `SipayProvider` artık
+`package:tr_payment_hub/experimental.dart` altında. Callback doğrulamaları
+resmi dokümanla doğrulanamadığı için ilgili akışlar 3.2.1'deki gibi
+güvenli tarafta kalarak reddeder. Canlıda kullanmayın.
+
+#### 5. Proxy modundan TrCheckout'a
+
+`ProxyPaymentProvider`, `ProxyConfig` ve `TrPaymentHub.createProxy`
+deprecated; 5.0'da kalkacak. Proxy modunda kart bilgisi uygulamanızdan
+backend'inize geçiyordu (PCI DSS SAQ D). Hosted checkout'ta kart bilgisi
+yalnızca sağlayıcının sayfasına girilir: backend'iniz sipariş için
+session oluşturur, uygulama `TrCheckout.present` ile sayfayı açar ve
+sonucu backend'den okur. Sunucu tarafında proxy uç noktalarınızın yerini
+`TrPaymentServer` + `trphHandler` alır (`example/server` ya da
+`trph init`). Proxy'de kalacaksanız: `ProxyConfig` yerel host'lar dışında
+düz `http://` adresi `allowInsecure: true` olmadan kabul etmez; POST
+çağrıları tekrar denenmez ve `Idempotency-Key` başlığı gönderir.
+
+#### 6. iyzico kimlik alanı
+
+Sahte `11111111111` kimlik numarası ve `34000` posta kodu kaldırıldı.
+iyzico alıcı kimliği ister; yoksa `ValidationException` fırlatılır.
+`BuyerInfo(identity: BuyerIdentity.tckn(...))` ya da
+`BuyerIdentity.passport(...)` kullanın ve değeri sunucuda müşteri
+kayıtlarınızdan alın. Ayrıca iyzico `transactionId` artık `paymentId`,
+iadeler tutar bazlı v2 uç noktasını kullanıyor ve her yanıt imzası
+doğrulanıyor.
+
+#### 7. WebView davranışı
+
+* `PaymentWebView` callback URL'ini birebir eşler (scheme, host, port,
+  path). `https://shop.com` gibi bir önek artık `https://shop.com.evil/...`
+  ile eşleşmez; yapılandırdığınız URL, sağlayıcının yönlendirdiği URL ile
+  tam aynı olmalı.
+* `TrCheckout` sonucu URL'den belirlemez; backend'inizdeki
+  `GET /v1/sessions/{id}`'den okur. Sonucu henüz belli olmayan ödeme
+  `CheckoutPending` döner.
+
+#### 8. PayTR
+
+* Callback'teki `total_amount` kuruş olarak okunur (3.x tutarın 100
+  katını bildiriyordu).
+* Direct API (`createPayment`) `@experimental`; iFrame'i (hosted checkout)
+  tercih edin.
+* `getInstallments` ve `getPaymentStatus` hata durumunda varsayılan değer
+  döndürmek yerine exception fırlatır.
+
+#### 9. Backend örnekleri
 
 3.x proxy örnekleri [`release-v3.2.1`](https://github.com/abdullahtas0/tr_payment_hub/tree/release-v3.2.1/backend-examples)
 tag'inde duruyor; 4.1'de sidecar ve Node/PHP istemcileri geliyor.
