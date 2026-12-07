@@ -16,7 +16,7 @@ iyzico and PayTR are stable. Param and Sipay are experimental (imported from
 <!-- capability-matrix:start -->
 | Capability | iyzico | PayTR | Param | Sipay |
 |---|---|---|---|---|
-| `hostedCheckout` | – | yes | – | – |
+| `hostedCheckout` | yes | yes | – | – |
 | `threeDs` | yes | yes | – | experimental |
 | `nonThreeDs` | yes | activation | experimental | experimental |
 | `installments` | yes | yes | experimental | experimental |
@@ -24,9 +24,9 @@ iyzico and PayTR are stable. Param and Sipay are experimental (imported from
 | `savedCards` | yes | activation | – | experimental |
 | `refund` | yes | yes | experimental | experimental |
 | `partialRefund` | yes | yes | experimental | experimental |
-| `cancel` | – | – | – | – |
+| `cancel` | yes | – | – | – |
 | `statusQuery` | yes | yes | experimental | experimental |
-| `webhookSignature` | – | yes | – | experimental |
+| `webhookSignature` | activation | yes | – | experimental |
 <!-- capability-matrix:end -->
 
 `yes` = supported, `activation` = the provider has to enable it for your

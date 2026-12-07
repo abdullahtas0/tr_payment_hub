@@ -37,6 +37,9 @@ class IyzicoEndpoints {
   /// Endpoint `cancel`: /payment/cancel.
   static const String cancel = '/payment/cancel';
 
+  /// Endpoint `refundV2` (amount-based refund over paymentId): /v2/payment/refund.
+  static const String refundV2 = '/v2/payment/refund';
+
   // Card Storage (Tokenization)
 
   /// Payment with stored card token.

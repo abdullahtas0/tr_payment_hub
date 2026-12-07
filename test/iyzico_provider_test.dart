@@ -47,8 +47,10 @@ void main() {
       final mapped = IyzicoMapper.toPaymentRequest(request, 'conv123');
 
       expect(mapped['conversationId'], 'conv123');
-      expect(mapped['price'], '100.0');
-      expect(mapped['paidPrice'], '100.0');
+      // iyzico prices without trailing zeros, see
+      // https://docs.iyzico.com/en/advanced/response-signature-validation
+      expect(mapped['price'], '100');
+      expect(mapped['paidPrice'], '100');
       expect(mapped['currency'], 'TRY');
       expect(mapped['installment'], 1);
       expect(mapped['basketId'], 'ORDER_123');
@@ -66,6 +68,8 @@ void main() {
       expect(buyer['name'], 'John');
       expect(buyer['surname'], 'Doe');
       expect(buyer['email'], 'john@example.com');
+      expect(buyer['identityNumber'], '10000000146');
+      expect(buyer.containsKey('zipCode'), isFalse);
 
       // BasketItems
       final items = mapped['basketItems'] as List;
@@ -81,7 +85,7 @@ void main() {
       );
 
       expect(mapped['binNumber'], '552879');
-      expect(mapped['price'], '250.0');
+      expect(mapped['price'], '250');
       expect(mapped['conversationId'], 'conv456');
     });
 
@@ -106,7 +110,11 @@ void main() {
 
       expect(result.isSuccess, true);
       expect(result.paymentId, '12345');
-      expect(result.transactionId, '67890');
+      // 4.0: transactionId is the paymentId used by refund v2 and cancel.
+      expect(result.transactionId, '12345');
+      expect((result.rawResponse!['itemTransactions'] as List).single, {
+        'paymentTransactionId': '67890',
+      });
       expect(result.amount, 100.0);
       expect(result.cardType, CardType.creditCard);
       expect(result.cardAssociation, CardAssociation.masterCard);
@@ -575,6 +583,7 @@ PaymentRequest _createTestRequest() => const PaymentRequest(
     city: 'Istanbul',
     country: 'Turkey',
     address: 'Test Address',
+    identity: BuyerIdentity.tckn('10000000146'),
   ),
   basketItems: [
     BasketItem(
@@ -632,6 +641,7 @@ class _IyzicoFakeClient implements NetworkClient {
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
+    dynamic body,
     Duration? timeout,
   }) async => _respond();
 

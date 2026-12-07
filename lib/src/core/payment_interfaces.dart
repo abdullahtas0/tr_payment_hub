@@ -209,6 +209,14 @@ abstract interface class PaymentHostedCheckout {
   Future<HostedCheckoutSession> createHostedCheckout(CheckoutRequest request);
 }
 
+/// Interface for providers that can cancel (void) a payment before
+/// settlement.
+abstract interface class PaymentCancellation {
+  /// Cancels the whole payment [transactionId]; usually only possible on the
+  /// day of the payment. Partial amounts are not supported (use a refund).
+  Future<RefundResult> cancelPayment(String transactionId, {String? ip});
+}
+
 /// BIN information returned from BIN lookup.
 class BinInfo {
   /// Creates a new BinInfo instance.

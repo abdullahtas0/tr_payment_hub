@@ -48,6 +48,18 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   `payment_status`. Installment rates are read from `oranlar`.
 - PayTR `createPayment` (Direct API, PCI DSS SAQ D) is `@experimental`;
   `merchant_oid` is derived from `orderId` (alphanumeric only).
+- iyzico verifies the response `signature` of payment, 3DS, status,
+  refund and Checkout Form calls and fails closed (`invalid_signature`).
+- iyzico requires a buyer identity: the fake `11111111111` identity number
+  and `34000` zip code defaults are removed. Use
+  `BuyerInfo.identity` (`BuyerIdentity.tckn` / `BuyerIdentity.passport`);
+  a missing identity throws `ValidationException`.
+- iyzico `PaymentResult.transactionId` is the `paymentId`; `refund` uses the
+  amount-based `/v2/payment/refund`; prices are sent without trailing zeros
+  and basket item prices are line totals; conversation ids are UUID v4;
+  card deletion is an HTTP DELETE.
+- `NetworkClient.delete` takes an optional `body`.
+- `PaymentMockClient.iyzico` requires `secretKey` and signs its responses.
 - iyzico code 10057 maps to a restricted-card decline (it was reported as a
   3DS failure) and 10034/10043 to an invalid transaction, as documented at
   https://docs.iyzico.com/en/add-ons/error-codes.
@@ -70,6 +82,9 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
 - PayTR BIN lookup (`getBinInfo`) and Card Storage API list/delete
   (`getSavedCards`, `deleteSavedCard`; needs CAPI activation). Refunds
   send the idempotency key as `reference_no`.
+- iyzico Checkout Form (`createHostedCheckout`, `retrieveHostedCheckout`),
+  `cancelPayment` (`PaymentCancellation`) and
+  `verifyWebhookSignature` for `X-IYZ-SIGNATURE-V3`.
 - `idempotencyKey` on `PaymentRequest` and `RefundRequest` (a UUID v4 is
   generated when omitted), `generateUuidV4()` and `RequestSafety`.
 

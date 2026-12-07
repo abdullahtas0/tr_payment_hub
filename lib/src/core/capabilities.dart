@@ -105,7 +105,10 @@ final class ProviderCapabilities {
 
   /// iyzico adapter.
   static const iyzico = ProviderCapabilities(ProviderType.iyzico, {
-    Capability.hostedCheckout: CapabilityStatus(Support.unavailable, _notYet),
+    Capability.hostedCheckout: CapabilityStatus(
+      Support.supported,
+      'Checkout Form initialize/retrieve with response signatures.',
+    ),
     Capability.threeDs: CapabilityStatus(
       Support.supported,
       'Callback mdStatus and response signature are verified.',
@@ -125,18 +128,24 @@ final class ProviderCapabilities {
     ),
     Capability.refund: CapabilityStatus(
       Support.supported,
-      'Refund per payment transaction.',
+      'Amount-based refund (/v2/payment/refund) over paymentId.',
     ),
     Capability.partialRefund: CapabilityStatus(
       Support.supported,
-      'Refund per payment transaction.',
+      'Amount-based refund; not recommended for multi-item baskets.',
     ),
-    Capability.cancel: CapabilityStatus(Support.unavailable, _notYet),
+    Capability.cancel: CapabilityStatus(
+      Support.supported,
+      'Same-day cancel of the full payment.',
+    ),
     Capability.statusQuery: CapabilityStatus(
       Support.supported,
       'Payment retrieve endpoint.',
     ),
-    Capability.webhookSignature: CapabilityStatus(Support.unavailable, _notYet),
+    Capability.webhookSignature: CapabilityStatus(
+      Support.requiresActivation,
+      'X-IYZ-SIGNATURE-V3; iyzico must enable it for the merchant.',
+    ),
   });
 
   /// PayTR adapter.

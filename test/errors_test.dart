@@ -215,6 +215,7 @@ class _ThrowingClient implements NetworkClient {
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
+    dynamic body,
     Duration? timeout,
   }) async => _fail();
 

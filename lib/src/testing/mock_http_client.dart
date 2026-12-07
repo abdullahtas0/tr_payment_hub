@@ -3,11 +3,17 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../providers/iyzico/iyzico_auth.dart';
+import '../providers/iyzico/iyzico_mapper.dart';
+
 /// Provider testleri için HTTP response'ları simüle eden mock client factory
 ///
 /// Örnek kullanım:
 /// ```dart
-/// final mockClient = PaymentMockClient.iyzico(shouldSucceed: true);
+/// final mockClient = PaymentMockClient.iyzico(
+///   shouldSucceed: true,
+///   secretKey: config.secretKey, // responses are signed like iyzico does
+/// );
 /// final provider = IyzicoProvider(httpClient: mockClient);
 /// ```
 class PaymentMockClient {
@@ -18,7 +24,13 @@ class PaymentMockClient {
   // ============================================
 
   /// iyzico API için mock client oluşturur
+  ///
+  /// Successful responses echo the request's `conversationId` and
+  /// `basketId` and carry a `signature` computed with [secretKey] (it must
+  /// match the provider config, because the provider verifies response
+  /// signatures).
   static MockClient iyzico({
+    required String secretKey,
     bool shouldSucceed = true,
     Map<String, dynamic>? customResponse,
     int statusCode = 200,
@@ -31,6 +43,25 @@ class PaymentMockClient {
       response = customResponse;
     } else if (shouldSucceed) {
       response = _iyzicoSuccessResponse(path);
+      var sent = const <String, dynamic>{};
+      try {
+        sent = jsonDecode(request.body) as Map<String, dynamic>;
+      } on Object {
+        sent = const {};
+      }
+      response = {
+        ...response,
+        if (sent['conversationId'] != null)
+          'conversationId': sent['conversationId'],
+        if (sent['basketId'] != null) 'basketId': sent['basketId'],
+      };
+      final params = _iyzicoSignatureParams(path, response);
+      if (params != null) {
+        response['signature'] = IyzicoAuth(
+          apiKey: 'mock',
+          secretKey: secretKey,
+        ).calculateResponseSignature(params);
+      }
     } else {
       response = _iyzicoFailureResponse();
     }
@@ -73,7 +104,7 @@ class PaymentMockClient {
       };
     }
 
-    if (path.contains('threeds/initialize')) {
+    if (path.contains('3dsecure/initialize')) {
       return {
         'status': 'success',
         'threeDSHtmlContent': 'PGh0bWw+PC9odG1sPg==',
@@ -85,8 +116,30 @@ class PaymentMockClient {
       return {
         'status': 'success',
         'paymentId': 'MOCK_PAYMENT_123',
-        'paymentTransactionId': 'MOCK_TX_123',
         'price': 50.0,
+        'currency': 'TRY',
+      };
+    }
+
+    if (path.contains('checkoutform/initialize')) {
+      return {
+        'status': 'success',
+        'token': 'MOCK_CF_TOKEN',
+        'paymentPageUrl': 'https://sandbox-cpp.iyzipay.com?token=MOCK_CF_TOKEN',
+      };
+    }
+
+    if (path.contains('checkoutform')) {
+      return {
+        'status': 'success',
+        'paymentStatus': 'SUCCESS',
+        'token': 'MOCK_CF_TOKEN',
+        'paymentId': 'MOCK_PAYMENT_123',
+        'price': 100.0,
+        'paidPrice': 100.0,
+        'currency': 'TRY',
+        'basketId': 'ORDER_123',
+        'fraudStatus': 1,
       };
     }
 
@@ -105,6 +158,26 @@ class PaymentMockClient {
       'binNumber': '552879',
       'lastFourDigits': '0008',
     };
+  }
+
+  static List<String>? _iyzicoSignatureParams(
+    String path,
+    Map<String, dynamic> r,
+  ) {
+    if (path.contains('installment') || path.contains('cardstorage')) {
+      return null;
+    }
+    if (path.contains('3dsecure/initialize')) {
+      return IyzicoMapper.threeDSInitSignatureParams(r);
+    }
+    if (path.contains('refund')) return IyzicoMapper.refundSignatureParams(r);
+    if (path.contains('checkoutform/initialize')) {
+      return IyzicoMapper.checkoutInitSignatureParams(r);
+    }
+    if (path.contains('checkoutform')) {
+      return IyzicoMapper.checkoutRetrieveSignatureParams(r);
+    }
+    return IyzicoMapper.paymentSignatureParams(r);
   }
 
   static Map<String, dynamic> _iyzicoFailureResponse() => {

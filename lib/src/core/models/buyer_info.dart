@@ -2,6 +2,53 @@ import 'package:meta/meta.dart';
 
 import '../exceptions/validation_exception.dart';
 
+/// Kind of a buyer identity document.
+enum IdentityType {
+  /// Turkish national id number (T.C. Kimlik No, 11 digits).
+  tckn,
+
+  /// Passport number (foreign buyers).
+  passport,
+}
+
+/// A buyer identity document, required by some providers (iyzico).
+@immutable
+final class BuyerIdentity {
+  /// Creates an identity.
+  const BuyerIdentity({required this.type, required this.value});
+
+  /// A Turkish national id number.
+  const BuyerIdentity.tckn(this.value) : type = IdentityType.tckn;
+
+  /// A passport number.
+  const BuyerIdentity.passport(this.value) : type = IdentityType.passport;
+
+  /// Creates an identity from [toJson] output.
+  factory BuyerIdentity.fromJson(Map<String, dynamic> json) => BuyerIdentity(
+    type: IdentityType.values.byName(json['type'] as String),
+    value: json['value'] as String,
+  );
+
+  /// Document type.
+  final IdentityType type;
+
+  /// Document number.
+  final String value;
+
+  /// JSON representation.
+  Map<String, dynamic> toJson() => {'type': type.name, 'value': value};
+
+  @override
+  bool operator ==(Object other) =>
+      other is BuyerIdentity && other.type == type && other.value == value;
+
+  @override
+  int get hashCode => Object.hash(type, value);
+
+  @override
+  String toString() => 'BuyerIdentity(${type.name}, ***)';
+}
+
 /// Buyer information for payment requests.
 ///
 /// Contains all necessary customer details required by Turkish payment
@@ -44,6 +91,7 @@ class BuyerInfo {
     required this.country,
     required this.address,
     this.identityNumber,
+    this.identity,
     this.zipCode,
   });
 
@@ -61,6 +109,9 @@ class BuyerInfo {
     country: json['country'] as String,
     address: json['address'] as String,
     identityNumber: json['identityNumber'] as String?,
+    identity: json['identity'] is Map<String, dynamic>
+        ? BuyerIdentity.fromJson(json['identity'] as Map<String, dynamic>)
+        : null,
     zipCode: json['zipCode'] as String?,
   );
 
@@ -94,9 +145,19 @@ class BuyerInfo {
 
   /// Turkish National ID number (TC Kimlik No).
   ///
-  /// Optional but recommended for Turkish customers.
-  /// 11-digit number for Turkish citizens.
+  /// Prefer [identity], which also covers passports.
   final String? identityNumber;
+
+  /// Identity document (T.C. Kimlik No or passport). iyzico requires it;
+  /// there is no fake default.
+  final BuyerIdentity? identity;
+
+  /// [identity], or a T.C. Kimlik identity built from [identityNumber].
+  BuyerIdentity? get effectiveIdentity =>
+      identity ??
+      (identityNumber == null || identityNumber!.isEmpty
+          ? null
+          : BuyerIdentity.tckn(identityNumber!));
 
   /// Buyer's IP address.
   ///
@@ -249,10 +310,18 @@ class BuyerInfo {
       errors.add('buyer address must be at least 10 characters');
     }
 
-    // Turkish ID validation (if provided)
-    if (identityNumber != null && identityNumber!.isNotEmpty) {
-      if (!_isValidTurkishId(identityNumber!)) {
-        errors.add('buyer identityNumber is invalid');
+    // Identity validation (if provided)
+    final doc = effectiveIdentity;
+    if (doc != null) {
+      switch (doc.type) {
+        case IdentityType.tckn:
+          if (!_isValidTurkishId(doc.value)) {
+            errors.add('buyer identityNumber is invalid');
+          }
+        case IdentityType.passport:
+          if (!RegExp(r'^[A-Za-z0-9]{5,20}$').hasMatch(doc.value)) {
+            errors.add('buyer passport number is invalid');
+          }
       }
     }
 
@@ -298,6 +367,7 @@ class BuyerInfo {
     'email': email,
     'phone': phone,
     if (identityNumber != null) 'identityNumber': identityNumber,
+    if (identity != null) 'identity': identity!.toJson(),
     'ip': ip,
     'city': city,
     'country': country,
@@ -317,6 +387,7 @@ class BuyerInfo {
     String? country,
     String? address,
     String? identityNumber,
+    BuyerIdentity? identity,
     String? zipCode,
   }) => BuyerInfo(
     id: id ?? this.id,
@@ -329,6 +400,7 @@ class BuyerInfo {
     country: country ?? this.country,
     address: address ?? this.address,
     identityNumber: identityNumber ?? this.identityNumber,
+    identity: identity ?? this.identity,
     zipCode: zipCode ?? this.zipCode,
   );
 
@@ -343,6 +415,7 @@ class BuyerInfo {
           email == other.email &&
           phone == other.phone &&
           identityNumber == other.identityNumber &&
+          identity == other.identity &&
           ip == other.ip &&
           city == other.city &&
           country == other.country &&
@@ -357,6 +430,7 @@ class BuyerInfo {
     email,
     phone,
     identityNumber,
+    identity,
     ip,
     city,
     country,

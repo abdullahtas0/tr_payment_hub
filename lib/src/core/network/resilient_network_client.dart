@@ -248,9 +248,10 @@ class ResilientNetworkClient implements NetworkClient {
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
+    dynamic body,
     Duration? timeout,
   }) => _executeWithResilience(
-    () => _client.delete(url, headers: headers, timeout: timeout),
+    () => _client.delete(url, headers: headers, body: body, timeout: timeout),
     idempotent: RequestSafety.isRetryable,
   );
 

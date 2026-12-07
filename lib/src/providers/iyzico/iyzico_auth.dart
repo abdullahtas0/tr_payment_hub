@@ -139,6 +139,16 @@ class IyzicoAuth {
     '$paymentConversationId$status',
   );
 
+  /// Whether [received] is the response signature of [params]
+  /// (constant-time comparison; an empty signature is invalid).
+  bool verifyResponseSignature(List<String> params, String received) {
+    if (received.isEmpty) return false;
+    return SecurityUtils.constantTimeEquals(
+      calculateResponseSignature(params),
+      received.toLowerCase(),
+    );
+  }
+
   /// Verifies the `signature` posted to the 3DS callback URL.
   ///
   /// Returns `false` when [receivedSignature] is empty. Uses a constant-time

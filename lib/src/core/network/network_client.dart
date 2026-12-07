@@ -160,9 +160,13 @@ abstract class NetworkClient {
   /// [timeout] - Optional request timeout.
   ///
   /// Returns a [NetworkResponse] with the result.
+  ///
+  /// [body] is sent as the request body when given (some APIs, such as
+  /// iyzico card storage, expect a JSON body on DELETE).
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
+    dynamic body,
     Duration? timeout,
   });
 

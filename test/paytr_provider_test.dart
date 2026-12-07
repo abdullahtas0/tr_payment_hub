@@ -910,6 +910,7 @@ class _RecordingClient implements NetworkClient {
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
+    dynamic body,
     Duration? timeout,
   }) async => NetworkResponse.success(body);
 

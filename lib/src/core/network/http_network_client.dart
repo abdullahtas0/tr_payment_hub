@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -204,6 +205,7 @@ class HttpNetworkClient implements NetworkClient {
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
+    dynamic body,
     Duration? timeout,
   }) async {
     final stopwatch = Stopwatch()..start();
@@ -212,7 +214,11 @@ class HttpNetworkClient implements NetworkClient {
 
     try {
       final response = await _client
-          .delete(Uri.parse(url), headers: headers)
+          .delete(
+            Uri.parse(url),
+            headers: headers,
+            body: body is Map || body is List ? jsonEncode(body) : body,
+          )
           .timeout(timeout ?? defaultTimeout);
 
       stopwatch.stop();

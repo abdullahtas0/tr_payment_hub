@@ -8,6 +8,7 @@ import '../../core/enums.dart';
 import '../../core/exceptions/payment_exception.dart';
 import '../../core/metrics/payment_metrics.dart';
 import '../../core/models/buyer_info.dart';
+import '../../core/models/hosted_checkout.dart';
 import '../../core/models/installment_info.dart';
 import '../../core/models/payment_request.dart';
 import '../../core/models/payment_result.dart';
@@ -21,6 +22,7 @@ import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
 import '../../utils/log_sanitizer.dart';
+import '../../utils/security_utils.dart';
 import 'iyzico_auth.dart';
 import 'iyzico_endpoints.dart';
 import 'iyzico_error_mapper.dart';
@@ -67,10 +69,11 @@ import 'iyzico_mapper.dart';
 /// ## Testing with Mock HTTP Client
 ///
 /// ```dart
-/// final mockClient = PaymentMockClient.iyzico(shouldSucceed: true);
+/// final mockClient = PaymentMockClient.iyzico(secretKey: config.secretKey);
 /// final provider = IyzicoProvider(httpClient: mockClient);
 /// ```
-class IyzicoProvider implements PaymentProvider {
+class IyzicoProvider
+    implements PaymentProvider, PaymentHostedCheckout, PaymentCancellation {
   /// Creates an [IyzicoProvider] with optional custom [NetworkClient].
   ///
   /// [networkClient] - Custom network client (Dio, etc.)
@@ -165,6 +168,10 @@ class IyzicoProvider implements PaymentProvider {
       final response = await _post(IyzicoEndpoints.createPayment, body);
 
       if (response['status'] == 'success') {
+        _verifySignature(
+          response,
+          IyzicoMapper.paymentSignatureParams(response),
+        );
         final result = IyzicoMapper.fromPaymentResponse(response);
         stopwatch.stop();
         _recordMetric(
@@ -216,6 +223,12 @@ class IyzicoProvider implements PaymentProvider {
       );
 
       final response = await _post(IyzicoEndpoints.init3DS, body);
+      if (response['status'] == 'success') {
+        _verifySignature(
+          response,
+          IyzicoMapper.threeDSInitSignatureParams(response),
+        );
+      }
       final result = IyzicoMapper.from3DSInitResponse(response);
 
       if (result.isSuccess || result.status == ThreeDSStatus.pending) {
@@ -298,6 +311,10 @@ class IyzicoProvider implements PaymentProvider {
       final response = await _post(IyzicoEndpoints.complete3DS, body);
 
       if (response['status'] == 'success') {
+        _verifySignature(
+          response,
+          IyzicoMapper.paymentSignatureParams(response),
+        );
         final result = IyzicoMapper.fromPaymentResponse(response);
         stopwatch.stop();
         _recordMetric(
@@ -328,6 +345,10 @@ class IyzicoProvider implements PaymentProvider {
     }
   }
 
+  /// Amount-based refund over the iyzico `paymentId`
+  /// ([PaymentResult.transactionId]) with `/v2/payment/refund`. iyzico does
+  /// not recommend it for baskets with more than one item.
+  /// https://docs.iyzico.com/en/advanced/refund-and-cancel
   @override
   Future<RefundResult> refund(RefundRequest request) async {
     _checkInitialized();
@@ -337,7 +358,13 @@ class IyzicoProvider implements PaymentProvider {
       final conversationId = _generateConversationId();
       final body = IyzicoMapper.toRefundRequest(request, conversationId);
 
-      final response = await _post(IyzicoEndpoints.refund, body);
+      final response = await _post(IyzicoEndpoints.refundV2, body);
+      if (response['status'] == 'success') {
+        _verifySignature(
+          response,
+          IyzicoMapper.refundSignatureParams(response),
+        );
+      }
       final result = IyzicoMapper.fromRefundResponse(response);
 
       if (result.isSuccess) {
@@ -402,45 +429,170 @@ class IyzicoProvider implements PaymentProvider {
   });
 
   @override
-  Future<PaymentStatus> getPaymentStatus(String transactionId) =>
-      RequestSafety.retryable(() async {
-        _checkInitialized();
+  Future<PaymentStatus> getPaymentStatus(
+    String transactionId,
+  ) => RequestSafety.retryable(() async {
+    _checkInitialized();
 
-        final body = {
-          'locale': 'tr',
-          'conversationId': _generateConversationId(),
-          'paymentId': transactionId,
+    final body = {
+      'locale': 'tr',
+      'conversationId': _generateConversationId(),
+      'paymentId': transactionId,
+    };
+
+    final response = await _post(IyzicoEndpoints.paymentDetail, body);
+
+    if (response['status'] != 'success') {
+      throw IyzicoErrorMapper.mapError(
+        errorCode: response['errorCode']?.toString() ?? 'unknown',
+        errorMessage: response['errorMessage']?.toString() ?? 'Unknown error',
+      );
+    }
+    _verifySignature(response, IyzicoMapper.paymentSignatureParams(response));
+
+    switch (response['paymentStatus']) {
+      case 'SUCCESS':
+        // fraudStatus 0: under review, -1: rejected, 1: approved.
+        return switch (response['fraudStatus']) {
+          -1 => PaymentStatus.failed,
+          0 => PaymentStatus.processing,
+          _ => PaymentStatus.succeeded,
         };
-
-        final response = await _post(IyzicoEndpoints.paymentDetail, body);
-
-        if (response['status'] != 'success') {
-          return PaymentStatus.failed;
-        }
-
-        // paymentStatus değerini kontrol et
-        final paymentStatus = response['paymentStatus'];
-        switch (paymentStatus) {
-          case 'SUCCESS':
-            return PaymentStatus.succeeded;
-          case 'FAILURE':
-            return PaymentStatus.failed;
-          case 'INIT_THREEDS':
-          case 'CALLBACK_THREEDS':
-            return PaymentStatus.processing;
-          default:
-            // fraudStatus kontrolü
-            final fraudStatus = response['fraudStatus'];
-            if (fraudStatus == 1) {
-              return PaymentStatus.succeeded;
-            } else if (fraudStatus == -1) {
-              return PaymentStatus.failed;
-            }
-            return PaymentStatus.processing;
-        }
-      });
+      case 'FAILURE':
+        return PaymentStatus.failed;
+      case 'INIT_THREEDS':
+      case 'CALLBACK_THREEDS':
+        return PaymentStatus.requiresAction;
+      default:
+        return PaymentStatus.unknown;
+    }
+  });
 
   // ============================================
+  // HOSTED CHECKOUT, CANCEL, WEBHOOK
+  // ============================================
+
+  /// Creates an iyzico Checkout Form (hosted payment page).
+  ///
+  /// [CheckoutRequest.callbackUrl] is required: iyzico posts the `token`
+  /// there; call [retrieveHostedCheckout] with it to get the result.
+  /// https://docs.iyzico.com/en/payment-methods/checkoutform/cf-implementation/cf-initialize
+  @override
+  Future<HostedCheckoutSession> createHostedCheckout(
+    CheckoutRequest request,
+  ) async {
+    _checkInitialized();
+    request.validate();
+    final callbackUrl = request.callbackUrl;
+    if (callbackUrl == null || callbackUrl.isEmpty) {
+      throw const ValidationException(
+        errors: ['callbackUrl is required for the iyzico Checkout Form'],
+        field: 'callbackUrl',
+      );
+    }
+    final body = IyzicoMapper.toCheckoutFormRequest(
+      request,
+      IyzicoMapper.generateConversationId(),
+      callbackUrl,
+    );
+    final response = await _post(IyzicoEndpoints.checkoutFormInit, body);
+    if (response['status'] != 'success') {
+      throw IyzicoErrorMapper.mapError(
+        errorCode: response['errorCode']?.toString() ?? 'unknown',
+        errorMessage: response['errorMessage']?.toString() ?? 'Unknown error',
+      );
+    }
+    _verifySignature(
+      response,
+      IyzicoMapper.checkoutInitSignatureParams(response),
+    );
+    final token = response['token']?.toString() ?? '';
+    final pageUrl = response['paymentPageUrl']?.toString() ?? '';
+    return HostedCheckoutSession(
+      provider: ProviderType.iyzico,
+      url: pageUrl,
+      token: token,
+      transactionId: token,
+    );
+  }
+
+  /// Retrieves the result of a Checkout Form payment by its [token] and
+  /// verifies the response signature.
+  /// https://docs.iyzico.com/en/payment-methods/checkoutform/cf-implementation/cf-retrieve
+  Future<PaymentResult> retrieveHostedCheckout(String token) =>
+      RequestSafety.retryable(() async {
+        _checkInitialized();
+        final response = await _post(IyzicoEndpoints.checkoutFormRetrieve, {
+          'locale': 'tr',
+          'conversationId': IyzicoMapper.generateConversationId(),
+          'token': token,
+        });
+        if (response['status'] != 'success') {
+          throw IyzicoErrorMapper.mapError(
+            errorCode: response['errorCode']?.toString() ?? 'unknown',
+            errorMessage:
+                response['errorMessage']?.toString() ?? 'Unknown error',
+          );
+        }
+        _verifySignature(
+          response,
+          IyzicoMapper.checkoutRetrieveSignatureParams(response),
+        );
+        if (response['token']?.toString() != token) {
+          throw PaymentException(
+            code: 'invalid_signature',
+            message: 'Checkout Form token mismatch',
+            provider: ProviderType.iyzico,
+          );
+        }
+        return IyzicoMapper.fromPaymentResponse(response);
+      });
+
+  /// Cancels a payment (same day, full amount) with `/payment/cancel`.
+  /// https://docs.iyzico.com/en/advanced/refund-and-cancel
+  @override
+  Future<RefundResult> cancelPayment(String transactionId, {String? ip}) async {
+    _checkInitialized();
+    final response = await _post(
+      IyzicoEndpoints.cancel,
+      IyzicoMapper.toCancelRequest(
+        transactionId,
+        IyzicoMapper.generateConversationId(),
+        ip: ip,
+      ),
+    );
+    return IyzicoMapper.fromRefundResponse(response);
+  }
+
+  /// Verifies the `X-IYZ-SIGNATURE-V3` header of an iyzico webhook.
+  ///
+  /// Hosted payments (payload has a `token`) use
+  /// `secretKey + iyziEventType + iyziPaymentId + token +
+  /// paymentConversationId + status`, direct payments use
+  /// `secretKey + iyziEventType + paymentId + paymentConversationId +
+  /// status`; the HMAC-SHA256 key is the secret key, hex encoded.
+  /// The feature has to be enabled by iyzico for the merchant.
+  /// https://docs.iyzico.com/en/advanced/webhook
+  bool verifyWebhookSignature({
+    required Map<String, dynamic> payload,
+    required String signature,
+  }) {
+    _checkInitialized();
+    if (signature.isEmpty) return false;
+    String field(String key) => payload[key]?.toString() ?? '';
+    final token = payload['token']?.toString();
+    final expected = _auth.calculateWebhookSignatureV3(
+      iyziEventType: field('iyziEventType'),
+      paymentId: token != null ? field('iyziPaymentId') : field('paymentId'),
+      paymentConversationId: field('paymentConversationId'),
+      status: field('status'),
+      token: token,
+    );
+    return SecurityUtils.constantTimeEquals(expected, signature.toLowerCase());
+  }
+
+  // ============================================
+  // SAVED CARD / TOKENIZATION METHODS  // ============================================
   // SAVED CARD / TOKENIZATION METHODS
   // ============================================
 
@@ -539,9 +691,18 @@ class IyzicoProvider implements PaymentProvider {
       'cardToken': cardToken,
     };
 
-    final response = await _post(IyzicoEndpoints.cardDelete, body);
-
-    return response['status'] == 'success';
+    // Card deletion is an HTTP DELETE with a JSON body.
+    // https://docs.iyzico.com/en/advanced/card-storage
+    final response = await _send(
+      IyzicoEndpoints.cardDelete,
+      body,
+      delete: true,
+    );
+    if (response['status'] == 'success') return true;
+    throw IyzicoErrorMapper.mapError(
+      errorCode: response['errorCode']?.toString() ?? 'unknown',
+      errorMessage: response['errorMessage']?.toString() ?? 'Unknown error',
+    );
   }
 
   // ============================================
@@ -616,31 +777,70 @@ class IyzicoProvider implements PaymentProvider {
     }
   }
 
-  String _generateConversationId() =>
-      'TR${DateTime.now().millisecondsSinceEpoch}';
+  String _generateConversationId() => IyzicoMapper.generateConversationId();
+
+  /// Fails closed unless the response `signature` matches [params].
+  /// https://docs.iyzico.com/en/advanced/response-signature-validation
+  void _verifySignature(Map<String, dynamic> response, List<String> params) {
+    final received = response['signature']?.toString() ?? '';
+    if (!_auth.verifyResponseSignature(params, received)) {
+      throw PaymentException(
+        code: 'invalid_signature',
+        message: 'iyzico response signature verification failed',
+        provider: ProviderType.iyzico,
+      );
+    }
+  }
 
   Future<Map<String, dynamic>> _post(
     String endpoint,
     Map<String, dynamic> body,
-  ) async {
+  ) => _send(endpoint, body);
+
+  Future<Map<String, dynamic>> _send(
+    String endpoint,
+    Map<String, dynamic> body, {
+    bool delete = false,
+  }) async {
     final url = '${_config.baseUrl}$endpoint';
     final jsonBody = jsonEncode(body);
     final authHeader = _auth.generateAuthorizationHeader(endpoint, jsonBody);
+    final headers = {
+      'Content-Type': 'application/json',
+      'Authorization': authHeader,
+      'x-iyzi-rnd': _auth.lastRandomKey,
+    };
 
     try {
-      final response = await _networkClient!.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': authHeader,
-          'x-iyzi-rnd': _auth.lastRandomKey,
-        },
-        body: jsonBody,
-        timeout: const Duration(seconds: 30),
-      );
+      final response = delete
+          ? await _networkClient!.delete(
+              url,
+              headers: headers,
+              body: jsonBody,
+              timeout: const Duration(seconds: 30),
+            )
+          : await _networkClient!.post(
+              url,
+              headers: headers,
+              body: jsonBody,
+              timeout: const Duration(seconds: 30),
+            );
 
       if (response.isSuccess) {
-        return jsonDecode(response.body) as Map<String, dynamic>;
+        Object? decoded;
+        try {
+          decoded = jsonDecode(response.body);
+        } on FormatException {
+          decoded = null;
+        }
+        if (decoded is! Map<String, dynamic>) {
+          throw PaymentException(
+            code: 'invalid_response',
+            message: 'iyzico returned an unexpected (non-JSON) response',
+            provider: ProviderType.iyzico,
+          );
+        }
+        return decoded;
       } else {
         throw PaymentException.networkError(
           providerMessage: 'HTTP ${response.statusCode}',

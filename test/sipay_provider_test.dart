@@ -707,6 +707,7 @@ class _SipayFakeClient implements NetworkClient {
   Future<NetworkResponse> delete(
     String url, {
     Map<String, String>? headers,
+    dynamic body,
     Duration? timeout,
   }) async => _respond(url);
 

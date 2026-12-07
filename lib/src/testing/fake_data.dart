@@ -136,7 +136,7 @@ class FakeBuyerInfo {
     country: 'Turkey',
     address: 'Test Caddesi No:123 Kadikoy',
     zipCode: '34700',
-    identityNumber: '11111111111',
+    identity: BuyerIdentity.tckn('10000000146'),
   );
 
   /// Creates a buyer with minimal required fields.

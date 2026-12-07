@@ -1,15 +1,20 @@
 import 'dart:convert';
 
 import '../../core/enums.dart';
+import '../../core/exceptions/payment_exception.dart';
 import '../../core/models/basket_item.dart';
 import '../../core/models/buyer_info.dart';
 import '../../core/models/card_info.dart';
+import '../../core/models/hosted_checkout.dart';
 import '../../core/models/installment_info.dart';
+import '../../core/models/money.dart';
 import '../../core/models/payment_request.dart';
 import '../../core/models/payment_result.dart';
 import '../../core/models/refund_request.dart';
 import '../../core/models/saved_card.dart';
 import '../../core/models/three_ds_result.dart';
+import '../../core/network/idempotency.dart';
+import '../../core/utils/payment_utils.dart';
 import 'iyzico_error_mapper.dart';
 
 /// Converts between TR Payment Hub models and iyzico API formats.
@@ -59,14 +64,17 @@ class IyzicoMapper {
   // ============================================
 
   /// PaymentRequest'i iyzico formatına çevir (Non-3DS)
+  ///
+  /// Prices use [PaymentUtils.formatIyzico]. Throws [ValidationException]
+  /// when the buyer has no identity (iyzico requires `identityNumber`).
   static Map<String, dynamic> toPaymentRequest(
     PaymentRequest request,
     String conversationId,
   ) => {
     'locale': 'tr',
     'conversationId': conversationId,
-    'price': request.amount.toString(),
-    'paidPrice': request.effectivePaidAmount.toString(),
+    'price': PaymentUtils.formatIyzico(request.total),
+    'paidPrice': PaymentUtils.formatIyzico(request.effectivePaidTotal),
     'currency': _mapCurrency(request.currency),
     'installment': request.installment,
     'basketId': request.orderId,
@@ -74,8 +82,33 @@ class IyzicoMapper {
     'paymentGroup': 'PRODUCT',
     'paymentCard': _mapCard(request.card),
     'buyer': _mapBuyer(request.buyer),
-    'shippingAddress': _mapAddress(request.buyer, 'shipping'),
-    'billingAddress': _mapAddress(request.buyer, 'billing'),
+    'shippingAddress': _mapAddress(request.buyer),
+    'billingAddress': _mapAddress(request.buyer),
+    'basketItems': request.basketItems.map(_mapBasketItem).toList(),
+  };
+
+  /// Checkout Form initialize request.
+  /// https://docs.iyzico.com/en/payment-methods/checkoutform/cf-implementation/cf-initialize
+  static Map<String, dynamic> toCheckoutFormRequest(
+    CheckoutRequest request,
+    String conversationId,
+    String callbackUrl,
+  ) => {
+    'locale': request.locale,
+    'conversationId': conversationId,
+    'price': PaymentUtils.formatIyzico(request.total),
+    'paidPrice': PaymentUtils.formatIyzico(request.total),
+    'currency': _mapCurrency(request.currency),
+    'basketId': request.orderId,
+    'paymentGroup': 'PRODUCT',
+    'callbackUrl': callbackUrl,
+    if (request.maxInstallment > 0)
+      'enabledInstallments': [
+        for (var i = 1; i <= request.maxInstallment; i++) i,
+      ],
+    'buyer': _mapBuyer(request.buyer),
+    'shippingAddress': _mapAddress(request.buyer),
+    'billingAddress': _mapAddress(request.buyer),
     'basketItems': request.basketItems.map(_mapBasketItem).toList(),
   };
 
@@ -97,36 +130,128 @@ class IyzicoMapper {
     String? conversationId,
   }) => {
     'locale': 'tr',
-    'conversationId':
-        conversationId ?? DateTime.now().millisecondsSinceEpoch.toString(),
+    'conversationId': conversationId ?? generateConversationId(),
     'binNumber': binNumber,
-    'price': price.toString(),
+    'price': PaymentUtils.formatIyzico(
+      Money.fromDouble(price, Currency.tryLira),
+    ),
   };
 
-  /// İade isteği
+  /// Amount-based refund (`/v2/payment/refund`) over the `paymentId`.
+  /// https://docs.iyzico.com/en/advanced/refund-and-cancel
   static Map<String, dynamic> toRefundRequest(
     RefundRequest request,
     String conversationId,
   ) => {
     'locale': 'tr',
     'conversationId': conversationId,
-    'paymentTransactionId': request.transactionId,
-    'price': request.amount.toString(),
+    'paymentId': request.transactionId,
+    'price': PaymentUtils.formatIyzico(request.total),
     'currency': _mapCurrency(request.currency),
-    'ip': request.ip,
+    if (request.ip != null) 'ip': request.ip,
   };
+
+  /// Cancel (`/payment/cancel`) request.
+  /// https://docs.iyzico.com/en/advanced/refund-and-cancel
+  static Map<String, dynamic> toCancelRequest(
+    String paymentId,
+    String conversationId, {
+    String? ip,
+  }) => {
+    'locale': 'tr',
+    'conversationId': conversationId,
+    'paymentId': paymentId,
+    'ip': ?ip,
+  };
+
+  /// A new conversation id (UUID v4).
+  static String generateConversationId() => generateUuidV4();
+
+  // ============================================
+  // RESPONSE SIGNATURES
+  // ============================================
+
+  /// Response `signature` parameters, in the documented order.
+  /// https://docs.iyzico.com/en/advanced/response-signature-validation
+  static List<String> paymentSignatureParams(Map<String, dynamic> r) => [
+    _text(r['paymentId']),
+    _text(r['currency']),
+    _text(r['basketId']),
+    _text(r['conversationId']),
+    signaturePrice(r['paidPrice']),
+    signaturePrice(r['price']),
+  ];
+
+  /// 3DS initialize: paymentId, conversationId.
+  static List<String> threeDSInitSignatureParams(Map<String, dynamic> r) => [
+    _text(r['paymentId']),
+    _text(r['conversationId']),
+  ];
+
+  /// Checkout Form initialize: conversationId, token.
+  static List<String> checkoutInitSignatureParams(Map<String, dynamic> r) => [
+    _text(r['conversationId']),
+    _text(r['token']),
+  ];
+
+  /// Checkout Form retrieve: paymentStatus, paymentId, currency, basketId,
+  /// conversationId, paidPrice, price, token.
+  static List<String> checkoutRetrieveSignatureParams(Map<String, dynamic> r) =>
+      [
+        _text(r['paymentStatus']),
+        _text(r['paymentId']),
+        _text(r['currency']),
+        _text(r['basketId']),
+        _text(r['conversationId']),
+        signaturePrice(r['paidPrice']),
+        signaturePrice(r['price']),
+        _text(r['token']),
+      ];
+
+  /// Refund (v1 and v2): paymentId, price, currency, conversationId.
+  static List<String> refundSignatureParams(Map<String, dynamic> r) => [
+    _text(r['paymentId']),
+    signaturePrice(r['price']),
+    _text(r['currency']),
+    _text(r['conversationId']),
+  ];
+
+  /// Formats a response price for the signature: trailing fraction zeros
+  /// are removed (`10.50` -> `10.5`, `100.0` -> `100`).
+  static String signaturePrice(Object? value) {
+    if (value == null) return '';
+    var text = value is num ? _numText(value) : value.toString();
+    if (text.contains('.')) {
+      text = text.replaceFirst(RegExp(r'0+$'), '');
+      if (text.endsWith('.')) text = text.substring(0, text.length - 1);
+    }
+    return text;
+  }
+
+  static String _numText(num value) {
+    if (value is int) return value.toString();
+    // Up to 8 fraction digits avoids exponent notation and float noise.
+    return value.toStringAsFixed(8);
+  }
+
+  static String _text(Object? value) => value?.toString() ?? '';
 
   // ============================================
   // RESPONSE MAPPERS
   // ============================================
 
   /// iyzico payment response'unu PaymentResult'a çevir
+  ///
+  /// `transactionId` is the iyzico `paymentId` (used for refunds and
+  /// cancels); item-level ids stay in `rawResponse.itemTransactions`.
   static PaymentResult fromPaymentResponse(Map<String, dynamic> response) {
     final status = response['status'] as String?;
 
-    if (status == 'success') {
+    if (status == 'success' &&
+        (response['paymentStatus'] == null ||
+            response['paymentStatus'] == 'SUCCESS')) {
       return PaymentResult.success(
-        transactionId: _extractTransactionId(response),
+        transactionId: response['paymentId']?.toString() ?? '',
         paymentId: response['paymentId']?.toString(),
         amount: _parseDouble(response['price']) ?? 0,
         paidAmount: _parseDouble(response['paidPrice']),
@@ -251,47 +376,50 @@ class IyzicoMapper {
     'registerCard': card.saveCard ? 1 : 0,
   };
 
-  static Map<String, dynamic> _mapBuyer(BuyerInfo buyer) => {
-    'id': buyer.id,
-    'name': buyer.name,
-    'surname': buyer.surname,
-    'email': buyer.email,
-    'gsmNumber': buyer.phone,
-    'identityNumber': buyer.identityNumber ?? '11111111111',
-    'registrationAddress': buyer.address,
-    'city': buyer.city,
-    'country': buyer.country,
-    'zipCode': buyer.zipCode ?? '34000',
-    'ip': buyer.ip,
-  };
+  static const _identityRequired =
+      'buyer.identity is required by iyzico '
+      '(BuyerIdentity.tckn or BuyerIdentity.passport)';
 
-  static Map<String, dynamic> _mapAddress(BuyerInfo buyer, String type) => {
+  /// iyzico requires `buyer.identityNumber`; there is no fake default.
+  static Map<String, dynamic> _mapBuyer(BuyerInfo buyer) {
+    final identity = buyer.effectiveIdentity;
+    if (identity == null) {
+      throw const ValidationException(
+        errors: [_identityRequired],
+        field: 'buyer.identity',
+      );
+    }
+    return {
+      'id': buyer.id,
+      'name': buyer.name,
+      'surname': buyer.surname,
+      'email': buyer.email,
+      'gsmNumber': buyer.phone,
+      'identityNumber': identity.value,
+      'registrationAddress': buyer.address,
+      'city': buyer.city,
+      'country': buyer.country,
+      if (buyer.zipCode != null) 'zipCode': buyer.zipCode,
+      'ip': buyer.ip,
+    };
+  }
+
+  static Map<String, dynamic> _mapAddress(BuyerInfo buyer) => {
     'contactName': buyer.fullName,
     'city': buyer.city,
     'country': buyer.country,
     'address': buyer.address,
-    'zipCode': buyer.zipCode ?? '34000',
+    if (buyer.zipCode != null) 'zipCode': buyer.zipCode,
   };
 
+  /// iyzico basket item price is the line total (unit price x quantity).
   static Map<String, dynamic> _mapBasketItem(BasketItem item) => {
     'id': item.id,
     'name': item.name,
     'category1': item.category,
     'itemType': item.itemType == ItemType.physical ? 'PHYSICAL' : 'VIRTUAL',
-    'price': item.price.toString(),
+    'price': PaymentUtils.formatIyzico(item.lineTotal),
   };
-
-  static String _extractTransactionId(Map<String, dynamic> response) {
-    // İlk itemTransaction'dan paymentTransactionId al
-    final items = response['itemTransactions'] as List<dynamic>?;
-    if (items != null && items.isNotEmpty) {
-      final first = items.first as Map<String, dynamic>;
-      return first['paymentTransactionId']?.toString() ??
-          response['paymentId']?.toString() ??
-          '';
-    }
-    return response['paymentId']?.toString() ?? '';
-  }
 
   static double? _parseDouble(dynamic value) {
     if (value == null) return null;
@@ -326,8 +454,8 @@ class IyzicoMapper {
   }) => {
     'locale': 'tr',
     'conversationId': conversationId,
-    'price': amount.toString(),
-    'paidPrice': amount.toString(),
+    'price': _price(amount, currency),
+    'paidPrice': _price(amount, currency),
     'currency': _mapCurrency(currency),
     'installment': installment,
     'basketId': orderId,
@@ -335,18 +463,21 @@ class IyzicoMapper {
     'paymentGroup': 'PRODUCT',
     'paymentCard': {'cardToken': cardToken, 'cardUserKey': cardUserKey},
     'buyer': _mapBuyer(buyer),
-    'shippingAddress': _mapAddress(buyer, 'shipping'),
-    'billingAddress': _mapAddress(buyer, 'billing'),
+    'shippingAddress': _mapAddress(buyer),
+    'billingAddress': _mapAddress(buyer),
     'basketItems': [
       {
         'id': 'ITEM_$orderId',
         'name': 'Saved Card Payment',
         'category1': 'Payment',
         'itemType': 'VIRTUAL',
-        'price': amount.toString(),
+        'price': _price(amount, currency),
       },
     ],
   };
+
+  static String _price(double amount, Currency currency) =>
+      PaymentUtils.formatIyzico(Money.fromDouble(amount, currency));
 
   /// iyzico kart listesi response'unu SavedCard'a dönüştür.
   static SavedCard fromSavedCardResponse(

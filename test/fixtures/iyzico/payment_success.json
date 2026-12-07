@@ -55,5 +55,6 @@
   ],
   "authCode": "123456",
   "phase": "AUTH",
-  "hostReference": "mock_host_ref"
+  "hostReference": "mock_host_ref",
+  "signature": "7ce47dff46e27465fe778e545f19fe54b270bd3b701bee039f2ede289e9bbbe7"
 }
