@@ -1,370 +1,198 @@
 # TR Payment Hub
 
 [![Pub Version](https://img.shields.io/pub/v/tr_payment_hub)](https://pub.dev/packages/tr_payment_hub)
+[![CI](https://github.com/abdullahtas0/tr_payment_hub/actions/workflows/ci.yml/badge.svg)](https://github.com/abdullahtas0/tr_payment_hub/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Dart](https://img.shields.io/badge/Dart-3.0+-blue.svg)](https://dart.dev)
-[![CI](https://github.com/abdullah017/tr_payment_hub/actions/workflows/ci.yml/badge.svg)](https://github.com/abdullah017/tr_payment_hub/actions)
 
-Türkiye ödeme sistemleri için birleşik Flutter/Dart kütüphanesi.
+**[English](README.md)**
 
-## Desteklenen Sağlayıcılar
+**iyzico veya PayTR ile Dart backend'den ve Flutter uygulamasından ödeme
+alın; kart bilgisi hiçbir zaman sizin kodunuza değmesin.**
 
-| Sağlayıcı | Durum | Non-3DS | 3DS | Taksit | İade | Kayıtlı Kart |
-|-----------|-------|---------|-----|--------|------|--------------|
-| iyzico    | ✅ Stabil | Evet | Evet | Evet | Evet | Evet |
-| PayTR     | ✅ Stabil | Evet | Evet | Evet | Evet | Hayır |
-| Param     | ⚠️ Deneysel | Evet | Devre dışı¹ | Evet | Evet | Hayır |
-| Sipay     | ⚠️ Deneysel | Evet | Evet² | Evet | Evet | Evet |
+## Neden
 
-¹ Param 3DS tamamlama 3.2.1'de güvenlik nedeniyle devre dışı: callback imzası resmî dokümanla doğrulanamadı, bu yüzden `complete3DSPayment` `PaymentException(code: 'provider_unverified')` fırlatır.
+| Sorun | Çözüm |
+|---|---|
+| Bir ödeme sağlayıcısını bağlamak günler sürüyor: hash formülleri, 3DS yönlendirmeleri, callback'ler, test hesapları. | `trph init` çalışan bir sunucu ve uygulama üretir; `trph mock` iyzico ve PayTR'yi yerelde taklit eder. Hedef: sağlayıcı hesabı olmadan 15 dakikada ilk test ödemesi. |
+| Entegrasyonun güvenli olup olmadığını para kaybolana kadar bilemiyorsunuz. | Callback'ler doğrulanır (PayTR hash, iyzico imzalı retrieve), tutar siparişle karşılaştırılır ve her durum değişikliği tam bir kez olur. `trph verify` backend'inize sahte, değiştirilmiş, tekrarlanan ve sırası bozuk callback'ler gönderir. `trph doctor` yapılandırmayı denetler. |
+| Sağlayıcı değiştirmek entegrasyonu yeniden yazmak demek. | Tüm sağlayıcılar için tek protokol (`/v1/sessions`) ve tek Flutter çağrısı (`TrCheckout.present`). Hata kodları sağlayıcıdan bağımsızdır (`insufficient_funds`, `threeds_failed`, ...). |
 
-² Sipay 3DS tamamlama geçerli bir `hash_key` ister; sonuç callback'teki durum alanından değil, sunucu tarafı durum sorgusundan alınır.
+## Üç komutla ilk ödeme
 
-## Özellikler
-
-- **Unified API** - Tek interface ile tüm sağlayıcılara erişim
-- **Type Safe** - Tam Dart null safety desteği
-- **Güvenli** - Hassas verilerin otomatik maskelenmesi (LogSanitizer)
-- **Test Desteği** - Yerleşik MockPaymentProvider ile kolay test
-- **Platform Bağımsız** - iOS, Android, Web ve Desktop desteği
-- **Kayıtlı Kart** - Kart tokenization desteği (iyzico, Sipay)
-
-## Kurulum
-
-`pubspec.yaml` dosyanıza ekleyin:
-
-```yaml
-dependencies:
-  tr_payment_hub: ^3.2.1
+```sh
+dart pub global activate tr_payment_hub
+trph init --provider iyzico --dir my_shop
+trph mock --paytr-callback-url http://localhost:8080/pay/v1/providers/paytr/callback
 ```
 
-Ardından:
+Sunucuyu ve Flutter uygulamasını emülatöre karşı başlatan iki komut
+`my_shop/README.md` içinde. Taklit 3DS sayfasında bir test kartıyla
+ödeyin. Adım adım anlatım: [doc/quickstart.md](doc/quickstart.md)
+(İngilizce).
 
-```bash
-dart pub get
+## Nasıl çalışır
+
+```
+Flutter uygulaması ── TrCheckout.present ──► sunucunuz (TrPaymentServer)
+     │                                          │  session oluşturur,
+     │ sağlayıcının ödeme sayfası               │  tutar sizin siparişinizden
+     ▼                                          ▼
+ iyzico Checkout Form / PayTR iFrame ──► callback, sunucuda doğrulanır
+                                                │
+                         imzalı webhook ◄───────┘  sipariş burada "ödendi" olur
 ```
 
-## Hızlı Başlangıç
+* Kart numarası yalnızca sağlayıcının sayfasına girilir; uygulamanız ve
+  sunucunuz onu hiç görmez ([PCI notları](doc/pci.md)).
+* Sağlayıcı anahtarları sunucuda kalır; uygulama yalnızca session id'yi
+  bilir.
+* Tutar her zaman sunucudaki siparişten gelir, uygulamadan değil.
 
-### 1. Provider Oluşturma
+### Sunucu (saf Dart, shelf)
 
 ```dart
+import 'package:shelf/shelf_io.dart' as io;
+import 'package:tr_payment_hub/server.dart';
 import 'package:tr_payment_hub/tr_payment_hub.dart';
 
-// iyzico
-final provider = TrPaymentHub.create(ProviderType.iyzico);
-
-// PayTR
-final provider = TrPaymentHub.create(ProviderType.paytr);
-
-// Param
-final provider = TrPaymentHub.create(ProviderType.param);
-
-// Sipay
-final provider = TrPaymentHub.create(ProviderType.sipay);
-
-// Test için Mock
-final provider = TrPaymentHub.createMock(shouldSucceed: true);
-```
-
-### 2. Konfigürasyon
-
-```dart
-// iyzico Konfigürasyonu
-final config = IyzicoConfig(
-  merchantId: 'YOUR_MERCHANT_ID',
-  apiKey: 'YOUR_API_KEY',
-  secretKey: 'YOUR_SECRET_KEY',
-  isSandbox: true, // Production için false
-);
-
-// PayTR Konfigürasyonu
-final config = PayTRConfig(
-  merchantId: 'YOUR_MERCHANT_ID',
-  apiKey: 'YOUR_MERCHANT_KEY',
-  secretKey: 'YOUR_MERCHANT_SALT',
-  successUrl: 'https://yoursite.com/success',
-  failUrl: 'https://yoursite.com/fail',
-  callbackUrl: 'https://yoursite.com/callback',
+final iyzico = IyzicoProvider();
+await iyzico.initialize(IyzicoConfig(
+  merchantId: 'shop',
+  apiKey: env['TRPH_IYZICO_API_KEY']!,
+  secretKey: env['TRPH_IYZICO_SECRET_KEY']!,
   isSandbox: true,
-);
-
-// Param Konfigürasyonu
-final config = ParamConfig(
-  merchantId: 'YOUR_CLIENT_CODE',
-  apiKey: 'YOUR_CLIENT_USERNAME',
-  secretKey: 'YOUR_CLIENT_PASSWORD',
-  guid: 'YOUR_GUID',
-  isSandbox: true,
-);
-
-// Sipay Konfigürasyonu
-final config = SipayConfig(
-  merchantId: 'YOUR_MERCHANT_ID',
-  apiKey: 'YOUR_APP_KEY',
-  secretKey: 'YOUR_APP_SECRET',
-  merchantKey: 'YOUR_MERCHANT_KEY',
-  isSandbox: true,
-);
-
-await provider.initialize(config);
-```
-
-### 3. Ödeme Yapma
-
-```dart
-final request = PaymentRequest(
-  orderId: 'ORDER_123',
-  amount: 100.0,
-  currency: Currency.tryLira,
-  installment: 1,
-  card: CardInfo(
-    cardHolderName: 'John Doe',
-    cardNumber: '5528790000000008',
-    expireMonth: '12',
-    expireYear: '2030',
-    cvc: '123',
-  ),
-  buyer: BuyerInfo(
-    id: 'BUYER_1',
-    name: 'John',
-    surname: 'Doe',
-    email: 'john@example.com',
-    phone: '+905551234567',
-    ip: '127.0.0.1',
-    city: 'Istanbul',
-    country: 'Turkey',
-    address: 'Test Address',
-  ),
-  basketItems: [
-    BasketItem(
-      id: 'ITEM_1',
-      name: 'Product',
-      category: 'Category',
-      price: 100.0,
-      itemType: ItemType.physical,
-    ),
-  ],
-);
-
-try {
-  final result = await provider.createPayment(request);
-  if (result.isSuccess) {
-    print('Ödeme başarılı! ID: ${result.transactionId}');
-  }
-} on PaymentException catch (e) {
-  print('Hata: ${e.message}');
-}
-```
-
-### 4. 3D Secure Ödeme
-
-```dart
-// Adım 1: 3DS başlat
-final threeDSResult = await provider.init3DSPayment(
-  request.copyWith(callbackUrl: 'https://yoursite.com/3ds-callback'),
-);
-
-if (threeDSResult.needsWebView) {
-  // Adım 2: WebView'da göster
-  // iyzico: threeDSResult.htmlContent kullan
-  // PayTR/Sipay: threeDSResult.redirectUrl'e yönlendir
-}
-
-// Adım 3: Callback sonrası tamamla
-final result = await provider.complete3DSPayment(
-  threeDSResult.transactionId!,
-  callbackData: callbackData,
-);
-```
-
-### 5. Taksit Sorgulama
-
-```dart
-final installments = await provider.getInstallments(
-  binNumber: '552879', // Kartın ilk 6 hanesi
-  amount: 1000.0,
-);
-
-print('Banka: ${installments.bankName}');
-print('Kart: ${installments.cardFamily}');
-
-for (final option in installments.options) {
-  print('${option.installmentNumber} taksit: ${option.totalPrice} TL');
-}
-```
-
-### 6. İade
-
-```dart
-final refundResult = await provider.refund(RefundRequest(
-  transactionId: 'TRANSACTION_ID',
-  amount: 50.0, // Kısmi iade
 ));
 
-if (refundResult.isSuccess) {
-  print('İade başarılı!');
+final payments = TrPaymentServer(
+  providers: {ProviderType.iyzico: iyzico},
+  orderLookup: (id) => orders.find(id), // ServerOrder(orderId, amount) döner
+  publicBaseUrl: Uri.parse('https://api.shop.com/pay/'),
+  webhooks: HttpWebhookSender(
+    url: Uri.parse('https://api.shop.com/webhooks/trph'),
+    secret: env['TRPH_WEBHOOK_SECRET']!,
+  ),
+);
+await io.serve(trphHandler(payments), 'localhost', 8080);
+```
+
+Session'ı kendi uç noktanız oluşturur
+(`payments.createSession(CreateSessionRequest(...))`); webhook alıcınız
+siparişi ödendi yapmadan önce `WebhookSignature.verify` ile imzayı
+doğrular. Eksiksiz bir mağaza backend'i: [`example/server`](example/server).
+
+### Flutter uygulaması
+
+```dart
+import 'package:tr_payment_hub_flutter/tr_payment_hub_flutter.dart';
+
+final outcome = await TrCheckout.present(
+  context,
+  client: TrCheckoutClient(baseUrl: Uri.parse('https://api.shop.com/pay/')),
+  sessionId: sessionId, // sunucunuzdan
+  returnUrl: Uri.parse('https://api.shop.com/return'),
+);
+switch (outcome) {
+  case CheckoutSucceeded():
+    // Makbuzu gösterin; sipariş webhook ile ödendi olur.
+  case CheckoutFailed(:final reason):
+    // Müşteri tekrar denesin.
+  case CheckoutCanceledByUser():
+  case CheckoutPending():
+    // Sonucu daha sonra TrCheckout.resumePending ile okuyun.
 }
 ```
 
-### 7. Kayıtlı Kartlar (iyzico & Sipay)
+## Sağlayıcılar
 
-```dart
-// Kayıtlı kartları getir
-final cards = await provider.getSavedCards('user_card_key');
+**Birinci sınıf: iyzico ve PayTR.** Emülatöre karşı test edilir,
+sağlayıcıların resmi dokümanlarına göre doğrulanır
+([kaynaklar](docs/provider-sources.md)) ve her sürümde bakımı yapılır.
 
-// Kayıtlı kart ile ödeme
-final result = await provider.chargeWithSavedCard(
-  cardToken: cards.first.cardToken,
-  orderId: 'ORDER_456',
-  amount: 50.0,
-  buyer: buyerInfo,
-);
+**Experimental: Param ve Sipay** (`package:tr_payment_hub/experimental.dart`).
+İmza formülleri resmi dokümanlarla doğrulanamadığı için bunlara dayanan
+akışlar güvenli tarafta kalarak reddeder. Canlıda kullanmayın.
 
-// Kayıtlı kartı sil
-await provider.deleteSavedCard(cardToken: 'card_token');
-```
+<!-- capability-matrix:start -->
+| Capability | iyzico | PayTR | Param | Sipay |
+|---|---|---|---|---|
+| `hostedCheckout` | yes | yes | – | – |
+| `threeDs` | yes | yes | – | experimental |
+| `nonThreeDs` | yes | activation | experimental | experimental |
+| `installments` | yes | yes | experimental | experimental |
+| `binLookup` | – | yes | – | – |
+| `savedCards` | yes | activation | – | experimental |
+| `refund` | yes | yes | experimental | experimental |
+| `partialRefund` | yes | yes | experimental | experimental |
+| `cancel` | yes | – | – | – |
+| `statusQuery` | yes | yes | experimental | experimental |
+| `webhookSignature` | activation | yes | – | experimental |
+<!-- capability-matrix:end -->
 
-## Hata Yönetimi
+`activation`: sağlayıcı bu özelliği üye işyeri hesabınız için talep
+üzerine açar. Aynı bilgi çalışma anında `provider.capabilities` ile
+okunur.
 
-```dart
-try {
-  await provider.createPayment(request);
-} on PaymentException catch (e) {
-  switch (e.code) {
-    case 'insufficient_funds':
-      print('Yetersiz bakiye');
-      break;
-    case 'invalid_card':
-      print('Geçersiz kart');
-      break;
-    case 'expired_card':
-      print('Kartın süresi dolmuş');
-      break;
-    case 'threeds_failed':
-      print('3D Secure doğrulaması başarısız');
-      break;
-    default:
-      print('Hata: ${e.message}');
-  }
-}
-```
+## Hangi paket
 
-## Test
+| Paket | Nerede çalışır | Ne için |
+|---|---|---|
+| [`tr_payment_hub`](https://pub.dev/packages/tr_payment_hub) | Dart sunucu, CLI | `TrPaymentServer`, sağlayıcılar, `trph` araçları, protokol tipleri |
+| [`tr_payment_hub_flutter`](https://pub.dev/packages/tr_payment_hub_flutter) | Flutter uygulaması | `TrCheckout`, ödeme sayfası, sonuç ekranları |
 
-### Mock Provider ile Unit Test
+Backend'iniz Dart değil mi? [Protokolü](doc/protocol.md) konuşması
+yeterli (`POST /v1/sessions`, `GET /v1/sessions/{id}`, sağlayıcı
+callback'leri). `TrCheckout` bunu yapan her sunucuyla çalışır,
+`trph verify` de onu test eder.
 
-```dart
-// Mock provider oluştur
-final mockProvider = TrPaymentHub.createMock(
-  shouldSucceed: true,
-  delay: Duration(milliseconds: 100),
-);
+## Araçlar
 
-// Başarısız senaryo testi
-final failingProvider = TrPaymentHub.createMock(
-  shouldSucceed: false,
-  customError: PaymentException.insufficientFunds(),
-);
-```
+| Komut | Ne yapar |
+|---|---|
+| `trph init` | Mağaza sunucusu ve Flutter uygulaması üretir |
+| `trph mock` | 3DS test sayfalı, hata senaryolu yerel iyzico / PayTR emülatörü |
+| `trph verify` | Backend'inize karşı sözleşme ve güvenlik testleri |
+| `trph doctor` | Anahtarları, sandbox modunu, URL'leri, secret'ları ve açığı bilinen sürümleri denetler |
 
-### Testleri Çalıştırma
-
-```bash
-# Tüm unit testleri çalıştır
-dart test
-
-# Coverage ile çalıştır
-dart test --coverage=coverage
-
-# Integration testleri çalıştır (credential gerektirir)
-export IYZICO_MERCHANT_ID=xxx
-export IYZICO_API_KEY=xxx
-export IYZICO_SECRET_KEY=xxx
-dart test --tags=integration
-```
-
-## Test Kartları
-
-Sandbox ortamlarında bu test kart numaralarını kullanın:
-
-| Sağlayıcı | Kart Numarası | Senaryo |
-|-----------|---------------|---------|
-| iyzico | 5528790000000008 | Başarılı (MasterCard) |
-| iyzico | 5400010000000004 | Başarılı (MasterCard) |
-| iyzico | 4543590000000006 | Yetersiz Bakiye |
-| iyzico | 4059030000000009 | 3DS Gerekli |
-| PayTR | 4355084355084358 | Başarılı |
-| PayTR | 5571135571135575 | Başarılı (MasterCard) |
-| Sipay | 4508034508034509 | Başarılı |
-| Param | 4022774022774026 | Başarılı |
-
-**Test CVV:** 000 veya 123
-**Test Son Kullanma:** Gelecek bir tarih (örn. 12/2030)
-
-## Sandbox Ortamları
-
-| Sağlayıcı | Sandbox URL | Dokümantasyon |
-|-----------|-------------|---------------|
-| iyzico | sandbox-api.iyzipay.com | [dev.iyzipay.com](https://dev.iyzipay.com) |
-| PayTR | www.paytr.com | [dev.paytr.com](https://dev.paytr.com) |
-| Sipay | sandbox.sipay.com.tr | [apidocs.sipay.com.tr](https://apidocs.sipay.com.tr) |
-| Param | test-dmz.param.com.tr | [dev.param.com.tr](https://dev.param.com.tr) |
+Ayrıntılar: [doc/cli.md](doc/cli.md).
 
 ## Güvenlik
 
-- Kart bilgileri asla loglanmaz
-- `LogSanitizer.sanitize()` ile hassas veri maskeleme
-- Her zaman HTTPS callback URL'leri kullanın
-- API key'leri güvenli saklayın (environment variables, secure storage)
+* Geçerli imzası olmayan ya da tutarı farklı callback'ler reddedilir;
+  session'lar durumunu tam bir kez değiştirir.
+* Ödeme çağrıları otomatik tekrar denenmez; zaman aşımı `unknown` olarak
+  bildirilir ve durum sorgusuyla çözülür, asla red olarak değil.
+* Loglar ve hata mesajları maskelenir.
+* 3.2.0 ve öncesi sürümler
+  [GHSA-3mjv-wmmq-j534](https://github.com/abdullahtas0/tr_payment_hub/security/advisories/GHSA-3mjv-wmmq-j534)
+  açığından etkilenir; 3.2.1 veya 4.x'e yükseltin. `trph doctor` bunları
+  işaretler.
 
-```dart
-// Güvenli loglama
-final safeLog = LogSanitizer.sanitize(sensitiveData);
-final safeMap = LogSanitizer.sanitizeMap(requestData);
-```
+Güvenlik açıklarını
+[GitHub security advisories](https://github.com/abdullahtas0/tr_payment_hub/security/advisories/new)
+üzerinden gizli olarak bildirin.
 
-## Flutter Web Uyarısı
+## Dokümantasyon
 
-Türkiye'deki ödeme API'leri CORS kısıtlamalarına sahiptir. Flutter Web'de:
+* [Hızlı başlangıç](doc/quickstart.md)
+* [Turkey payments 101](doc/turkey-payments-101.md): yabancı geliştiriciler
+  için taksit, BIN, Troy, 3DS, kimlik numarası, üye işyeri hesabı
+* [PCI DSS kapsamı](doc/pci.md)
+* [Protokol v1](doc/protocol.md) ve [OpenAPI](protocol/openapi.yaml)
+* [CLI](doc/cli.md)
+* [3.x'ten geçiş](MIGRATION.md) ve [değişiklik günlüğü](CHANGELOG.md)
+* Kodlama asistanları için [llms.txt](llms.txt)
 
-1. Backend proxy kullanın (önerilen)
-2. Cloud Functions üzerinden yönlendirin
-3. Sadece mobil platformlarda kullanın
+> **Dikkat:** pub.dev'deki `si_pay_flutter` bir Sipay SDK'sı değildir.
+> İlgisiz bir yayıncının yüklediği, yerel Android eklentisi içeren bir
+> "dependency confusion" canary paketidir (sürüm 99.9.0). Projenize
+> eklemeyin.
 
-## API Referansı
+## Katkı
 
-| Metod | Açıklama |
-|-------|----------|
-| `initialize(config)` | Provider'ı başlatır |
-| `createPayment(request)` | Non-3DS ödeme yapar |
-| `init3DSPayment(request)` | 3DS ödeme başlatır |
-| `complete3DSPayment(id)` | 3DS ödemeyi tamamlar |
-| `getInstallments(bin, amount)` | Taksit seçeneklerini getirir |
-| `refund(request)` | İade işlemi yapar |
-| `getPaymentStatus(id)` | Ödeme durumunu sorgular |
-| `chargeWithSavedCard(...)` | Kayıtlı kart ile ödeme |
-| `getSavedCards(userKey)` | Kayıtlı kartları listeler |
-| `deleteSavedCard(token)` | Kayıtlı kartı siler |
-| `dispose()` | Kaynakları temizler |
-
-## Katkıda Bulunma
-
-1. Fork edin
-2. Feature branch oluşturun (`git checkout -b feature/amazing`)
-3. Commit edin (`git commit -m 'Add amazing feature'`)
-4. Push edin (`git push origin feature/amazing`)
-5. Pull Request açın
+Issue ve pull request'ler memnuniyetle karşılanır. Değişiklik göndermeden
+önce `dart format`, `dart analyze` ve `dart test` çalıştırın. Sağlayıcı
+formülleri sağlayıcının resmi dokümanına atıf yapmalıdır.
 
 ## Lisans
 
-MIT License - detaylar için [LICENSE](LICENSE) dosyasına bakın.
-
-## İletişim
-
-- GitHub Issues: [Sorun Bildir](https://github.com/abdullah017/tr_payment_hub/issues)
-- Email: dev.abdullahtas@gmail.com
-
----
-
-**Not:** Bu paket resmi iyzico, PayTR, Param veya Sipay paketi değildir. Topluluk tarafından geliştirilmiştir.
+MIT. Bkz. [LICENSE](LICENSE).

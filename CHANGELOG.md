@@ -145,6 +145,11 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   the emulator. `example/main.dart` runs a complete hosted payment
   against the emulator.
 
+### Documentation
+- New README (English) and README_TR, `doc/quickstart.md`, `doc/pci.md`,
+  `doc/turkey-payments-101.md`, `doc/cli.md`, `doc/protocol.md` and
+  `llms.txt`.
+
 ### Removed
 - `backend-examples/` (Node.js Express and Python FastAPI proxy
   backends). They remain at the `release-v3.2.1` tag; see MIGRATION.md.

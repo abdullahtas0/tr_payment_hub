@@ -137,6 +137,31 @@ void main() {
     expect((await _run(['init', '--dir', dir.path])).code, ExitCodes.success);
   });
 
+  test('the README quickstart runs the commands tested here', () async {
+    final readme = File('README.md').readAsStringSync();
+    final block = RegExp(
+      r'<!-- quickstart:start -->\s*```sh\n(.*?)```\s*<!-- quickstart:end -->',
+      dotAll: true,
+    ).firstMatch(readme);
+    expect(block, isNotNull);
+    final lines = block!.group(1)!.trim().split('\n');
+    expect(lines, hasLength(3));
+    expect(lines[0], 'dart pub global activate tr_payment_hub');
+    expect(lines[1], 'trph init --provider iyzico --dir my_shop');
+    expect(File('README_TR.md').readAsStringSync(), contains(lines.join('\n')));
+
+    final args = lines[1].split(' ').skip(1).toList();
+    final dirIndex = args.indexOf('--dir') + 1;
+    args[dirIndex] = '${tmp.path}/${args[dirIndex]}';
+    final r = await _run(args);
+    expect(r.code, ExitCodes.success, reason: r.err);
+    // The generated README starts the emulator the same way.
+    expect(
+      File('${args[dirIndex]}/README.md').readAsStringSync(),
+      contains(lines[2]),
+    );
+  });
+
   test('package names are derived from the directory', () {
     expect(packageNameFor('my_shop'), 'my_shop');
     expect(packageNameFor('/tmp/My-Shop/'), 'my_shop');

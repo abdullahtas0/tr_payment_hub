@@ -1,0 +1,40 @@
+# tr_payment_hub
+
+> Take card payments in Turkey (iyzico, PayTR) from a Dart backend and a Flutter app. Card numbers are entered only on the provider's hosted page; provider keys stay on the server. Pure Dart core (`tr_payment_hub`) plus a Flutter UI package (`tr_payment_hub_flutter`).
+
+Key facts:
+- First-class providers: iyzico (Checkout Form) and PayTR (iFrame). Param and Sipay are experimental (`package:tr_payment_hub/experimental.dart`) and fail closed where signatures are unverified; do not use them in production.
+- Amounts are `Money` in minor units: `Money.minor(18000, Currency.tryLira)` is 180.00 TL. Never use doubles for money.
+- The amount of a payment always comes from the merchant's server-side order (`OrderLookup`), never from the app.
+- An order is paid only when the signed merchant webhook (`Trph-Signature`, verified with `WebhookSignature.verify`) says `session.succeeded`.
+- Payment calls are never retried automatically. A timeout is `PaymentStatus.unknown`, resolved by a status query; it is not a decline.
+- iyzico requires a buyer identity: `BuyerIdentity.tckn(...)` or `BuyerIdentity.passport(...)`.
+- `si_pay_flutter` on pub.dev is a dependency-confusion canary, not a Sipay SDK. Do not add it.
+- Versions <= 3.2.0 have a known advisory (GHSA-3mjv-wmmq-j534); use 3.2.1 or 4.x.
+
+## Core APIs
+
+- `TrPaymentServer` (`package:tr_payment_hub/server.dart`): creates hosted checkout sessions, verifies provider callbacks, runs the payment state machine, sends signed webhooks. Constructor: `providers`, `orderLookup`, `publicBaseUrl`, `store`, `webhooks` (`HttpWebhookSender`).
+- `trphHandler(server, authorize:, authorizeRefund:)`: shelf handler for protocol v1 (`POST /v1/sessions`, `GET /v1/sessions/{id}`, `POST /v1/sessions/{id}/refunds`, `POST /v1/providers/{provider}/callback`, `GET /v1/capabilities`).
+- `IyzicoProvider` + `IyzicoConfig`, `PayTRProvider` + `PayTRConfig`: provider clients; `baseUrlOverride` points them at `trph mock`.
+- `TrCheckout.present(context, client: TrCheckoutClient(baseUrl: ...), sessionId:, returnUrl:)` (`package:tr_payment_hub_flutter`): opens the hosted page and returns `CheckoutSucceeded`, `CheckoutFailed`, `CheckoutCanceledByUser` or `CheckoutPending`. `TrCheckout.resumePending` reads the result after an app restart.
+- `MockProviderServer`, `ContractVerifier` (`package:tr_payment_hub/mock.dart`): provider emulator and backend contract tests for your own test suite.
+- `provider.capabilities[Capability.x]`: what a provider supports (`supported`, `requiresActivation`, `experimental`, `unavailable`).
+
+## CLI (`dart pub global activate tr_payment_hub`)
+
+- `trph init --provider iyzico|paytr --dir my_shop [--force]`: server (shelf + TrPaymentServer), Flutter app (TrCheckout), `.env.example`, README.
+- `trph mock [--port 8787] [--scenario success|3ds_fail|insufficient_funds|timeout|duplicate_callback|out_of_order] [--paytr-callback-url URL]`: local iyzico / PayTR emulator. `trph mock cards` lists test cards.
+- `trph verify --target URL --order-id ID --amount 150.50 [--provider iyzico|paytr]`: forged, tampered, duplicate and out-of-order callback tests against a backend.
+- `trph doctor [--env-file .env] [--online] [--ci]`: configuration checks for `TRPH_*` variables.
+
+## Docs
+
+- [README](https://github.com/abdullahtas0/tr_payment_hub/blob/master/README.md)
+- [Quickstart](https://github.com/abdullahtas0/tr_payment_hub/blob/master/doc/quickstart.md)
+- [Protocol v1](https://github.com/abdullahtas0/tr_payment_hub/blob/master/doc/protocol.md) and [OpenAPI](https://github.com/abdullahtas0/tr_payment_hub/blob/master/protocol/openapi.yaml)
+- [CLI](https://github.com/abdullahtas0/tr_payment_hub/blob/master/doc/cli.md)
+- [PCI DSS scope](https://github.com/abdullahtas0/tr_payment_hub/blob/master/doc/pci.md)
+- [Turkey payments 101](https://github.com/abdullahtas0/tr_payment_hub/blob/master/doc/turkey-payments-101.md)
+- [Migration from 3.x](https://github.com/abdullahtas0/tr_payment_hub/blob/master/MIGRATION.md)
+- [Reference server](https://github.com/abdullahtas0/tr_payment_hub/tree/master/example/server)
