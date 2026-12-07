@@ -95,6 +95,13 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   5 minute tolerance), also exported as `package:tr_payment_hub/protocol.dart`.
 - `idempotencyKey` on `PaymentRequest` and `RefundRequest` (a UUID v4 is
   generated when omitted), `generateUuidV4()` and `RequestSafety`.
+- `package:tr_payment_hub/server.dart`: `TrPaymentServer` (merchant
+  backend of protocol v1) with `SessionStore`/`InMemorySessionStore`,
+  `HttpWebhookSender` and the shelf handler `trphHandler`. Amounts come
+  from the server-side `OrderLookup`; callbacks are verified (PayTR hash,
+  signed iyzico retrieve), compared with the session amount and applied
+  exactly once with one signed merchant webhook per state change;
+  `unknown` sessions are resolved by querying the provider.
 
 ## [3.2.1] - 2026-12-07
 
