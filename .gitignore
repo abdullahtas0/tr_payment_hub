@@ -9,3 +9,9 @@ pubspec.lock
 # Environment variables (API keys, secrets)
 .env
 .env.local
+
+# Build outputs
+build/
+.flutter-plugins-dependencies
+.flutter-plugins
+coverage/
