@@ -22,3 +22,5 @@
   screen readers (live regions, a header on the error screen) and their
   buttons meet the 48 dp tap target guideline. A main-frame load error
   shows the error screen with retry.
+- The example app is a small shop that pays with `TrCheckout` against
+  `example/server` of `tr_payment_hub`; it holds no provider credentials.

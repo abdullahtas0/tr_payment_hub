@@ -45,6 +45,13 @@ jobs:
       - name: Capability matrix is up to date
         run: dart run tool/gen_capability_matrix.dart --check
 
+      - name: Example server (end to end with trph mock)
+        working-directory: example/server
+        run: |
+          dart pub get
+          dart analyze --fatal-infos
+          dart test
+
       - name: Publish dry run
         run: dart pub publish --dry-run
 
@@ -79,6 +86,14 @@ jobs:
 
       - name: Test
         run: flutter test
+
+      - name: Example app
+        working-directory: packages/tr_payment_hub_flutter/example
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos
+          flutter test
+          ! grep -rn "secret\|salt\|apiKey" lib
 
       # Goldens are rendered on Linux; when one differs, the rendered
       # images are kept for review (and for re-baselining).
