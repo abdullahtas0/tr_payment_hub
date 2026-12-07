@@ -48,6 +48,9 @@ jobs:
       - name: trph init templates are up to date
         run: dart run tool/gen_init_templates.dart --check
 
+      - name: Verification passport is up to date
+        run: dart run tool/update_verification.dart --check
+
       - name: Example server (end to end with trph mock)
         working-directory: example/server
         run: |

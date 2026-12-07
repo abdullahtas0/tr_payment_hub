@@ -176,6 +176,7 @@ Report vulnerabilities privately through
 * [Turkey payments 101](doc/turkey-payments-101.md): installments, BIN,
   Troy, 3DS, identity numbers, opening a merchant account
 * [PCI DSS scope](doc/pci.md)
+* [Verification passport](doc/verification.md): how each provider operation is tested
 * [Protocol v1](doc/protocol.md) and [OpenAPI](protocol/openapi.yaml)
 * [CLI](doc/cli.md)
 * [Migrating from 3.x](MIGRATION.md) and [changelog](CHANGELOG.md)

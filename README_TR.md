@@ -177,6 +177,7 @@ Güvenlik açıklarını
 * [Turkey payments 101](doc/turkey-payments-101.md): yabancı geliştiriciler
   için taksit, BIN, Troy, 3DS, kimlik numarası, üye işyeri hesabı
 * [PCI DSS kapsamı](doc/pci.md)
+* [Doğrulama pasaportu](doc/verification.md): her sağlayıcı işleminin nasıl test edildiği
 * [Protokol v1](doc/protocol.md) ve [OpenAPI](protocol/openapi.yaml)
 * [CLI](doc/cli.md)
 * [3.x'ten geçiş](MIGRATION.md) ve [değişiklik günlüğü](CHANGELOG.md)
