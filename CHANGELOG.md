@@ -133,6 +133,12 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   advisory (<= 3.2.0, GHSA-3mjv-wmmq-j534). `--ci` exits 1 on any error.
 - `TrPaymentServer` stores provider-neutral failure codes
   (`insufficient_funds`, `threeds_failed`, ...) in `failureCode`.
+- `package:tr_payment_hub/mock.dart` exposes the provider emulator
+  (`MockProviderServer`) and `ContractVerifier` for use in tests.
+- `example/server`: a reference shop backend (orders priced on the
+  server, `TrPaymentServer`, signed webhook) with end-to-end tests against
+  the emulator. `example/main.dart` runs a complete hosted payment
+  against the emulator.
 
 ## [3.2.1] - 2026-12-07
 
