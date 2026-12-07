@@ -19,10 +19,25 @@ Work in progress for 4.0.0. See MIGRATION.md once 4.0.0 is released.
   `PaymentRequest.total`/`paidTotal`, `RefundRequest.total` and
   `BasketItem.unitPrice` replace the `double` fields; the old `double`
   getters remain as deprecated.
+- `PaymentException` is a sealed hierarchy: `PaymentDeclinedException`
+  (with `DeclineReason`), `PaymentNetworkException`,
+  `PaymentSecurityException`, `PaymentProviderException` and
+  `ValidationException`. `PaymentException(...)` is no longer `const`.
+- Network failures and timeouts are thrown as `PaymentNetworkException`
+  instead of being returned as failed results, so an unknown outcome is
+  never reported as a decline.
+- Raw HTTP bodies are no longer part of exception messages; a sanitized copy
+  is available in `debugBody`.
+- iyzico code 10057 maps to a restricted-card decline (it was reported as a
+  3DS failure) and 10034/10043 to an invalid transaction, as documented at
+  https://docs.iyzico.com/en/add-ons/error-codes.
 
 ### Added
 - `Money` with `PaymentUtils.formatPaytrKurus`, `formatPaytrDecimal` and
   `formatIyzico`.
+- `DeclineReason` with ISO 8583 bank-code mapping, iyzico error-code and
+  PayTR `failed_reason_code` mapping.
+- `PaymentMessages` with Turkish and English texts for every error type.
 
 ## [3.2.1] - 2026-12-07
 

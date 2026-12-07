@@ -20,6 +20,7 @@ import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
 import '../../core/utils/payment_utils.dart';
+import '../../utils/log_sanitizer.dart';
 import 'paytr_auth.dart';
 import 'paytr_endpoints.dart';
 import 'paytr_error_mapper.dart';
@@ -333,6 +334,7 @@ class PayTRProvider implements PaymentProvider {
       }
     } catch (e) {
       stopwatch.stop();
+      if (e is PaymentNetworkException) rethrow;
       if (e is PaymentException) {
         _recordMetric(
           MetricNames.threeDSInitFailed,
@@ -349,9 +351,10 @@ class PayTRProvider implements PaymentProvider {
         duration: stopwatch.elapsed,
         tags: {'error_code': 'network_error'},
       );
-      return ThreeDSInitResult.failed(
-        errorCode: 'network_error',
-        errorMessage: e.toString(),
+      // The outcome is unknown: surface it, never report failure.
+      throw PaymentException.networkError(
+        providerMessage: e.toString(),
+        provider: ProviderType.paytr,
       );
     }
   }
@@ -369,7 +372,7 @@ class PayTRProvider implements PaymentProvider {
         MetricNames.threeDSCompleteFailed,
         tags: {'error_code': 'missing_callback_data'},
       );
-      throw const PaymentException(
+      throw PaymentException(
         code: 'missing_callback_data',
         message: 'PayTR requires callback data to complete 3DS payment',
         provider: ProviderType.paytr,
@@ -398,7 +401,7 @@ class PayTRProvider implements PaymentProvider {
         MetricNames.threeDSCompleteFailed,
         tags: {'error_code': 'invalid_hash'},
       );
-      throw const PaymentException(
+      throw PaymentException(
         code: 'invalid_hash',
         message: 'Callback hash doğrulaması başarısız',
         provider: ProviderType.paytr,
@@ -466,9 +469,10 @@ class PayTRProvider implements PaymentProvider {
         tags: {'error_code': 'network_error'},
       );
       if (e is PaymentException) rethrow;
-      return RefundResult.failure(
-        errorCode: 'network_error',
-        errorMessage: e.toString(),
+      // The outcome is unknown: surface it, never report failure.
+      throw PaymentException.networkError(
+        providerMessage: e.toString(),
+        provider: ProviderType.paytr,
       );
     }
   }
@@ -749,7 +753,7 @@ class PayTRProvider implements PaymentProvider {
         if (decoded is! Map<String, dynamic> || decoded['status'] == null) {
           // Never treat an unexpected body (HTML error page, empty body, ...)
           // as a successful response.
-          throw const PaymentException(
+          throw PaymentException(
             code: 'invalid_response',
             message: 'PayTR returned an unexpected (non-JSON) response',
             provider: ProviderType.paytr,
@@ -758,7 +762,8 @@ class PayTRProvider implements PaymentProvider {
         return decoded;
       } else {
         throw PaymentException.networkError(
-          providerMessage: 'HTTP ${response.statusCode}: ${response.body}',
+          providerMessage: 'HTTP ${response.statusCode}',
+          debugBody: LogSanitizer.sanitize(response.body),
           provider: ProviderType.paytr,
         );
       }

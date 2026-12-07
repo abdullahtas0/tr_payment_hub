@@ -133,6 +133,7 @@ export 'src/core/config.dart';
 export 'src/core/enums.dart';
 export 'src/core/exceptions/payment_exception.dart';
 export 'src/core/exceptions/validation_exception.dart';
+export 'src/core/l10n/messages.dart';
 // Logging
 export 'src/core/logging/payment_logger.dart';
 export 'src/core/logging/request_logger.dart';

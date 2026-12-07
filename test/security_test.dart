@@ -398,7 +398,7 @@ void main() {
 
   group('PaymentException Security', () {
     test('should not expose sensitive data in message', () {
-      const exception = PaymentException(
+      final exception = PaymentException(
         code: 'error',
         message: 'Failed for card 5528790000000008',
         provider: ProviderType.iyzico,

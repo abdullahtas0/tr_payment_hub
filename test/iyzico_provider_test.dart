@@ -220,13 +220,24 @@ void main() {
       expect(error.code, 'expired_card');
     });
 
-    test('should map 3DS failed error', () {
+    // https://docs.iyzico.com/en/add-ons/error-codes: 10057 is "Your card is
+    // restricted for this transaction" (3.x wrongly reported it as a 3DS
+    // failure).
+    test('should map 10057 to a restricted-card decline', () {
       final error = IyzicoErrorMapper.mapError(
         errorCode: '10057',
-        errorMessage: '3D Secure başarısız',
+        errorMessage: 'Kart bu işlem için kısıtlı',
       );
 
-      expect(error.code, 'threeds_failed');
+      expect(error.code, 'declined');
+      expect(
+        error,
+        isA<PaymentDeclinedException>().having(
+          (e) => e.reason,
+          'reason',
+          DeclineReason.restrictedCard,
+        ),
+      );
     });
 
     test('should map unknown error', () {

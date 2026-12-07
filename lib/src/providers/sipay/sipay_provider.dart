@@ -20,6 +20,7 @@ import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
 import '../../core/utils/payment_utils.dart';
+import '../../utils/log_sanitizer.dart';
 import 'sipay_auth.dart';
 import 'sipay_endpoints.dart';
 import 'sipay_error_mapper.dart';
@@ -271,6 +272,7 @@ class SipayProvider implements PaymentProvider {
       return result;
     } catch (e) {
       stopwatch.stop();
+      if (e is PaymentNetworkException) rethrow;
       if (e is PaymentException) {
         _recordMetric(
           MetricNames.threeDSInitFailed,
@@ -287,9 +289,10 @@ class SipayProvider implements PaymentProvider {
         duration: stopwatch.elapsed,
         tags: {'error_code': 'network_error'},
       );
-      return ThreeDSInitResult.failed(
-        errorCode: 'network_error',
-        errorMessage: e.toString(),
+      // The outcome is unknown: surface it, never report failure.
+      throw PaymentException.networkError(
+        providerMessage: e.toString(),
+        provider: ProviderType.sipay,
       );
     }
   }
@@ -307,7 +310,7 @@ class SipayProvider implements PaymentProvider {
         MetricNames.threeDSCompleteFailed,
         tags: {'error_code': 'missing_callback_data'},
       );
-      throw const PaymentException(
+      throw PaymentException(
         code: 'missing_callback_data',
         message: 'Sipay requires callback data to complete 3DS payment',
         provider: ProviderType.sipay,
@@ -335,7 +338,7 @@ class SipayProvider implements PaymentProvider {
         MetricNames.threeDSCompleteFailed,
         tags: {'error_code': 'invalid_hash'},
       );
-      throw const PaymentException(
+      throw PaymentException(
         code: 'invalid_hash',
         message: 'Callback hash doğrulaması başarısız',
         provider: ProviderType.sipay,
@@ -414,9 +417,10 @@ class SipayProvider implements PaymentProvider {
         tags: {'error_code': 'network_error'},
       );
       if (e is PaymentException) rethrow;
-      return RefundResult.failure(
-        errorCode: 'network_error',
-        errorMessage: e.toString(),
+      // The outcome is unknown: surface it, never report failure.
+      throw PaymentException.networkError(
+        providerMessage: e.toString(),
+        provider: ProviderType.sipay,
       );
     }
   }
@@ -429,7 +433,7 @@ class SipayProvider implements PaymentProvider {
     _checkInitialized();
 
     if (binNumber.length < 6) {
-      throw const PaymentException(
+      throw PaymentException(
         code: 'invalid_bin',
         message: 'BIN number must be at least 6 digits',
         provider: ProviderType.sipay,
@@ -694,7 +698,7 @@ class SipayProvider implements PaymentProvider {
         return _accessToken!;
       } else {
         throw PaymentException.configError(
-          message: 'Token alınamadı: ${response.body}',
+          message: 'Token alınamadı (HTTP ${response.statusCode})',
           provider: ProviderType.sipay,
         );
       }
@@ -728,7 +732,8 @@ class SipayProvider implements PaymentProvider {
         return jsonDecode(response.body) as Map<String, dynamic>;
       } else {
         throw PaymentException.networkError(
-          providerMessage: 'HTTP ${response.statusCode}: ${response.body}',
+          providerMessage: 'HTTP ${response.statusCode}',
+          debugBody: LogSanitizer.sanitize(response.body),
           provider: ProviderType.sipay,
         );
       }

@@ -61,6 +61,7 @@ export 'src/client/validators/request_validator.dart';
 export 'src/core/enums.dart';
 export 'src/core/exceptions/payment_exception.dart';
 export 'src/core/exceptions/validation_exception.dart';
+export 'src/core/l10n/messages.dart';
 // Models (full)
 export 'src/core/models/basket_item.dart';
 export 'src/core/models/buyer_info.dart';

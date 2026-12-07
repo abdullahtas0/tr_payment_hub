@@ -18,6 +18,7 @@ import '../../core/network/http_network_client.dart';
 import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
+import '../../utils/log_sanitizer.dart';
 import 'iyzico_auth.dart';
 import 'iyzico_endpoints.dart';
 import 'iyzico_error_mapper.dart';
@@ -258,7 +259,7 @@ class IyzicoProvider implements PaymentProvider {
         MetricNames.threeDSCompleteFailed,
         tags: {'error_code': 'invalid_hash'},
       );
-      throw const PaymentException(
+      throw PaymentException(
         code: 'invalid_hash',
         message: '3DS callback signature verification failed',
         provider: ProviderType.iyzico,
@@ -361,7 +362,7 @@ class IyzicoProvider implements PaymentProvider {
 
     // BIN numarası 6 veya 8 hane olmalı
     if (binNumber.length < 6) {
-      throw const PaymentException(
+      throw PaymentException(
         code: 'invalid_bin',
         message: 'BIN number must be at least 6 digits',
         provider: ProviderType.iyzico,
@@ -385,7 +386,7 @@ class IyzicoProvider implements PaymentProvider {
     final installmentInfo = IyzicoMapper.fromInstallmentResponse(response);
 
     if (installmentInfo == null) {
-      throw const PaymentException(
+      throw PaymentException(
         code: 'no_installment_info',
         message: 'No installment information found for this card',
         provider: ProviderType.iyzico,
@@ -634,7 +635,8 @@ class IyzicoProvider implements PaymentProvider {
         return jsonDecode(response.body) as Map<String, dynamic>;
       } else {
         throw PaymentException.networkError(
-          providerMessage: 'HTTP ${response.statusCode}: ${response.body}',
+          providerMessage: 'HTTP ${response.statusCode}',
+          debugBody: LogSanitizer.sanitize(response.body),
           provider: ProviderType.iyzico,
         );
       }

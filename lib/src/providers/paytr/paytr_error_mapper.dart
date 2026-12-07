@@ -10,6 +10,16 @@ class PayTRErrorMapper {
     required String errorCode,
     required String errorMessage,
   }) {
+    final byCode = failedReasonCodes[errorCode];
+    if (byCode != null && errorCode != '0') {
+      return PaymentException.declined(
+        reason: byCode,
+        providerCode: errorCode,
+        providerMessage: errorMessage,
+        provider: ProviderType.paytr,
+      );
+    }
+
     final lowerMessage = errorMessage.toLowerCase();
 
     if (lowerMessage.contains('yetersiz') ||
@@ -70,7 +80,25 @@ class PayTRErrorMapper {
     );
   }
 
-  /// Callback status'unu PaymentStatus'a çevir
+  /// PayTR `failed_reason_code` values mapped to [DeclineReason].
+  ///
+  /// Code `0` means "see the description"; the message text is used then.
+  /// Code `99` is an integration error, not a decline.
+  /// Source: https://dev.paytr.com/en/iframe-api/iframe-api-2-adim
+  /// (accessed 2026-12-07).
+  static const failedReasonCodes = <String, DeclineReason>{
+    '0': DeclineReason.other,
+    '1': DeclineReason.threeDsFailed,
+    '2': DeclineReason.threeDsFailed,
+    '3': DeclineReason.fraudSuspected,
+    '6': DeclineReason.canceledByCustomer,
+    '8': DeclineReason.installmentNotAllowed,
+    '9': DeclineReason.restrictedCard,
+    '10': DeclineReason.threeDsRequired,
+    '11': DeclineReason.fraudSuspected,
+  };
+
+  /// Callback status'unu PaymentStatus'a çevir.
   static PaymentStatus parseCallbackStatus(String status) {
     switch (status.toLowerCase()) {
       case 'success':

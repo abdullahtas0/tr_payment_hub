@@ -17,6 +17,7 @@ import '../../core/network/network_client.dart';
 import '../../core/network/resilient_network_client.dart';
 import '../../core/payment_provider.dart';
 import '../../core/utils/payment_utils.dart';
+import '../../utils/log_sanitizer.dart';
 import 'param_auth.dart';
 import 'param_endpoints.dart';
 import 'param_error_mapper.dart';
@@ -278,6 +279,7 @@ class ParamProvider implements PaymentProvider {
       return result;
     } catch (e) {
       stopwatch.stop();
+      if (e is PaymentNetworkException) rethrow;
       if (e is PaymentException) {
         _recordMetric(
           MetricNames.threeDSInitFailed,
@@ -294,9 +296,10 @@ class ParamProvider implements PaymentProvider {
         duration: stopwatch.elapsed,
         tags: {'error_code': 'network_error'},
       );
-      return ThreeDSInitResult.failed(
-        errorCode: 'network_error',
-        errorMessage: e.toString(),
+      // The outcome is unknown: surface it, never report failure.
+      throw PaymentException.networkError(
+        providerMessage: e.toString(),
+        provider: ProviderType.param,
       );
     }
   }
@@ -315,7 +318,7 @@ class ParamProvider implements PaymentProvider {
         MetricNames.threeDSCompleteFailed,
         tags: {'error_code': 'missing_callback_data'},
       );
-      throw const PaymentException(
+      throw PaymentException(
         code: 'missing_callback_data',
         message: 'Param requires callback data to complete 3DS payment',
         provider: ProviderType.param,
@@ -331,7 +334,7 @@ class ParamProvider implements PaymentProvider {
       MetricNames.threeDSCompleteFailed,
       tags: {'error_code': 'provider_unverified'},
     );
-    throw const PaymentException(
+    throw PaymentException(
       code: 'provider_unverified',
       message:
           'Param 3DS completion is disabled in 3.2.1 for security reasons: '
@@ -388,9 +391,10 @@ class ParamProvider implements PaymentProvider {
         tags: {'error_code': 'network_error'},
       );
       if (e is PaymentException) rethrow;
-      return RefundResult.failure(
-        errorCode: 'network_error',
-        errorMessage: e.toString(),
+      // The outcome is unknown: surface it, never report failure.
+      throw PaymentException.networkError(
+        providerMessage: e.toString(),
+        provider: ProviderType.param,
       );
     }
   }
@@ -403,7 +407,7 @@ class ParamProvider implements PaymentProvider {
     _checkInitialized();
 
     if (binNumber.length < 6) {
-      throw const PaymentException(
+      throw PaymentException(
         code: 'invalid_bin',
         message: 'BIN number must be at least 6 digits',
         provider: ProviderType.param,
@@ -603,7 +607,8 @@ class ParamProvider implements PaymentProvider {
         return response.body;
       } else {
         throw PaymentException.networkError(
-          providerMessage: 'HTTP ${response.statusCode}: ${response.body}',
+          providerMessage: 'HTTP ${response.statusCode}',
+          debugBody: LogSanitizer.sanitize(response.body),
           provider: ProviderType.param,
         );
       }
