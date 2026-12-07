@@ -35,7 +35,7 @@ Türkiye ödeme sistemleri için birleşik Flutter/Dart kütüphanesi.
 
 ```yaml
 dependencies:
-  tr_payment_hub: ^3.2.0
+  tr_payment_hub: ^3.2.1
 ```
 
 Ardından:

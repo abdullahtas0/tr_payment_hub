@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-07
+
+Security release. All 3.x users should upgrade. No public API was removed.
+
+### Security
+- **PayTR:** the callback hash is now mandatory. A callback without a
+  `hash` field (or with an empty one) is rejected with
+  `PaymentException(code: 'invalid_hash')`. The hash is computed with the
+  documented formula (`merchant_oid + merchant_salt + status + total_amount`);
+  previously the salt was appended twice, so valid callbacks could not be
+  verified and the check was effectively optional.
+- **PayTR:** `test_mode` and `debug_on` now follow `PayTRConfig.isSandbox`.
+  Live iFrame requests no longer send `test_mode=1`.
+- **Sipay:** `hash_key` is mandatory and verified with Sipay's Hash v2
+  formula. The outcome is taken from a server-side status query, never from
+  the callback's `status` field.
+- **Param:** the unsigned `Sonuc` field of a 3DS callback is no longer
+  trusted. Because the callback signature formula could not be verified
+  against the official documentation, `complete3DSPayment` now throws
+  `PaymentException(code: 'provider_unverified')`.
+- **iyzico:** the 3DS callback `signature` and `mdStatus` are verified
+  before the 3DS auth call. Missing or invalid signatures are rejected.
+- **Logging:** XML element values (`<KK_CVC>`, `<CLIENT_PASSWORD>`, `<GUID>`,
+  ...), card numbers written with spaces or dashes, and keys such as
+  `merchant_salt`, `paytr_token`, `app_secret`, `cc_no` and `hash_key` are
+  now masked. Maps nested beyond the depth limit are replaced with
+  `[TRUNCATED]` instead of being logged unmasked.
+
+### Fixed
+- PayTR Direct API: an accepted request now returns a pending result
+  (`isSuccess: false`, `errorCode: 'pending'`) instead of success; the
+  payment is final only after the signed callback.
+- PayTR: non-JSON responses (for example an HTML error page with HTTP 200) or
+  responses without a `status` field throw
+  `PaymentException(code: 'invalid_response')` instead of being treated as
+  success.
+- PayTR refunds send `return_amount` as a decimal string (`"1.50"`), as the
+  refund API requires.
+- PayTR and Sipay `getPaymentStatus` no longer turn errors into
+  `PaymentStatus.failed`; the error is thrown.
+- `ResilientNetworkClient` awaits wrapped operations, so circuit-breaker
+  events are emitted after the request completes.
+
+### Changed
+- Param and Sipay are marked **experimental** in the README.
+- Package links now point to `github.com/abdullahtas0/tr_payment_hub`.
+- `xml` dependency widened to `>=6.5.0 <8.0.0`.
+
 ## [3.2.0] - 2026-01-17
 
 ### Added
