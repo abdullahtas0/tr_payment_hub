@@ -3,7 +3,6 @@ include: package:lints/recommended.yaml
 analyzer:
   exclude:
     - build/**
-    - example/**
 
 linter:
   rules:
