@@ -21,12 +21,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.6.0
   material_ui: ^1.12.0
   meta: ^1.16.0
+  shared_preferences: ^2.5.6
   tr_payment_hub: ^4.0.0-dev.1
+  url_launcher: ^6.3.3
   webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   lints: ^6.1.0
+  webview_flutter_platform_interface: ^2.15.1

@@ -6,6 +6,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:tr_payment_hub/tr_payment_hub.dart';
 
+import '../checkout/tr_checkout.dart' show matchesReturnUrl;
 import 'payment_webview_result.dart';
 import 'payment_webview_theme.dart';
 
@@ -99,8 +100,9 @@ class PaymentWebView extends StatefulWidget {
 
   /// Callback URL that signals payment completion.
   ///
-  /// When the WebView navigates to a URL starting with this value,
-  /// the widget extracts query parameters and returns the result.
+  /// When the WebView navigates to this URL (same scheme, host, port and
+  /// path; query and fragment may differ), the widget extracts the query
+  /// parameters and returns the result.
   final String callbackUrl;
 
   /// Theme configuration for the WebView appearance.
@@ -291,9 +293,11 @@ $htmlContent
   NavigationDecision _onNavigationRequest(NavigationRequest request) {
     final url = request.url;
 
-    // Check if this is the callback URL
-    if (url.startsWith(widget.callbackUrl)) {
-      final uri = Uri.parse(url);
+    // Exact scheme/host/port/path match: a prefix match would accept
+    // https://shop.com.evil/... for https://shop.com.
+    final uri = Uri.tryParse(url);
+    final expected = Uri.tryParse(widget.callbackUrl);
+    if (uri != null && expected != null && matchesReturnUrl(uri, expected)) {
       final callbackData = <String, dynamic>{};
 
       // Extract query parameters

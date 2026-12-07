@@ -5,4 +5,5 @@
 /// read from your backend.
 library;
 
+export 'src/checkout/checkout.dart';
 export 'src/widgets/widgets.dart';
