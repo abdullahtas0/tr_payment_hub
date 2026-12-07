@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tr_payment_hub/src/widgets/payment_webview_result.dart';
+import 'package:tr_payment_hub_flutter/src/widgets/payment_webview_result.dart';
 
 void main() {
   group('PaymentWebViewStatus', () {

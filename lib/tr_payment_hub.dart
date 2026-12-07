@@ -170,5 +170,3 @@ export 'src/testing/test_cards.dart';
 export 'src/tr_payment_hub_base.dart';
 export 'src/utils/hash_utils.dart';
 export 'src/utils/log_sanitizer.dart';
-// Widgets
-export 'src/widgets/widgets.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:tr_payment_hub/src/core/enums.dart';
 import 'package:tr_payment_hub/src/core/metrics/payment_metrics.dart';
 

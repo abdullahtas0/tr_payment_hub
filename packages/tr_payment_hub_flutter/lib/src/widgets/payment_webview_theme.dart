@@ -1,6 +1,4 @@
-// Kept for Flutter < 3.47 compatibility in 3.x.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Theme configuration for `PaymentWebView` widget.
 ///

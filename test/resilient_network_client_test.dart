@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:tr_payment_hub/src/core/network/circuit_breaker.dart';
 import 'package:tr_payment_hub/src/core/network/network_client.dart';
 import 'package:tr_payment_hub/src/core/network/resilient_network_client.dart';

@@ -81,5 +81,3 @@ export 'src/testing/mock_payment_provider.dart';
 export 'src/tr_payment_hub_base.dart' show TrPaymentHub;
 // Utils
 export 'src/utils/log_sanitizer.dart';
-// Widgets
-export 'src/widgets/widgets.dart';

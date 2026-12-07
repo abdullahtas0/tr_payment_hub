@@ -1,0 +1,6 @@
+pubspec_overrides.yaml
+example/pubspec_overrides.yaml
+build/
+.dart_tool/
+example/build/
+example/.dart_tool/

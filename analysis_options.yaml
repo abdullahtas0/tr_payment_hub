@@ -123,3 +123,5 @@ analyzer:
     - '**/*.g.dart'
     - '**/*.freezed.dart'
     - 'example/**'
+    - 'packages/**'
+    - 'build/**'

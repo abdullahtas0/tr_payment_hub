@@ -1,0 +1,4 @@
+# Development only.
+dependency_overrides:
+  tr_payment_hub:
+    path: ../../..

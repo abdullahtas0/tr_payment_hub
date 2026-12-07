@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-// Kept for Flutter < 3.47 compatibility in 3.x.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../core/models/three_ds_result.dart';
+import 'package:tr_payment_hub/tr_payment_hub.dart';
 import 'payment_webview_result.dart';
 import 'payment_webview_theme.dart';
 
@@ -444,10 +442,7 @@ $htmlContent
                 _errorMessage!,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface
-                      // Kept for Flutter < 3.27 compatibility in 3.x.
-                      // ignore: deprecated_member_use
-                      .withOpacity(0.7),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
             ],

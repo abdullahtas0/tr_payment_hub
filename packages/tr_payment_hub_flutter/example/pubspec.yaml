@@ -13,16 +13,18 @@ dependencies:
   flutter:
     sdk: flutter
   tr_payment_hub:
-    path: ../
+    path: ../../..
+  tr_payment_hub_flutter:
+    path: ..
   webview_flutter: ^4.4.0
   shared_preferences: ^2.2.2
   provider: ^6.1.1
-  intl: ^0.19.0
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true

@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tr_payment_hub/src/widgets/payment_webview_result.dart';
-import 'package:tr_payment_hub/src/widgets/payment_webview_theme.dart';
+import 'package:tr_payment_hub_flutter/src/widgets/payment_webview_result.dart';
+import 'package:tr_payment_hub_flutter/src/widgets/payment_webview_theme.dart';
 
 // Note: PaymentWebView widget tests are skipped because they require
 // platform-specific WebView rendering which doesn't work in pure Dart tests.

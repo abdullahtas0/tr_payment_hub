@@ -2,7 +2,7 @@ name: tr_payment_hub
 description: >
   Turkish payment gateway integration (iyzico, PayTR, Param, Sipay).
   Supports proxy mode (Flutter + any backend) and direct mode (Dart backend).
-version: 3.2.1
+version: 4.0.0-dev.1
 homepage: https://github.com/abdullahtas0/tr_payment_hub
 repository: https://github.com/abdullahtas0/tr_payment_hub
 issue_tracker: https://github.com/abdullahtas0/tr_payment_hub/issues
@@ -16,21 +16,15 @@ topics:
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
-  flutter: ">=3.0.0"
 
 # Add regular dependencies here.
 dependencies:
-  flutter:
-    sdk: flutter
   http: ^1.2.0
   crypto: ^3.0.3
   meta: ^1.11.0
   xml: ">=6.5.0 <8.0.0"
-  webview_flutter: ^4.4.0
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
   test: ^1.24.0
   lints: ^3.0.0
   mocktail: ^1.0.0

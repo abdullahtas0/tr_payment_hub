@@ -1,0 +1,4 @@
+# Development only: use the core package from this repository.
+dependency_overrides:
+  tr_payment_hub:
+    path: ../..
